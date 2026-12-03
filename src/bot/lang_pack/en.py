@@ -49,6 +49,16 @@ class ENLangPack(BaseLangPack):
     MSG_LANGUAGE_FOLLOWS_TG = "(follows your Telegram app language)"
     MSG_RECONFIGURE_HINT = "To change them, press the button below 👇"
 
+    IMG_SCHEDULE_TITLE = "Outage schedule (Odesa & region):"
+    IMG_SCHEDULE_UPDATED = "Schedule updated at source:"
+    IMG_TIME_SLOTS = "Time\nslots"
+    IMG_DAY_FORMAT = "{month} {day}"
+    IMG_MONTHS = "January February March April May June July August September October November December"
+    IMG_LEGEND_ON = "Power on"
+    IMG_LEGEND_OFF = "Power off"
+    IMG_LEGEND_FIRST_HALF = "First 30 min"
+    IMG_LEGEND_SECOND_HALF = "Second 30 min"
+
     NOTIF_ATTENTION = "📢️  *ATTENTION*  📢"
     NOTIF_POWER_TURN_ON_TIME = "⏳Power was on for"
     NOTIF_POWER_TURN_OFF_TIME = "⏳Power was off for"
@@ -64,6 +74,7 @@ class ENLangPack(BaseLangPack):
     WORD_ENABLED_LOWER = "enabled"
     WORD_DISABLED_LOWER = "disabled"
     LANG_NAME = "english"
+    LANG_CODE = "en"
 
     ERR_BOT_NOT_INITIALIZED = "The bot was not initialized correctly. Please contact the administrator."
     ERR_USER_NOT_FOUND = "User not found. Please use the /start command again."

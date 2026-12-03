@@ -51,6 +51,16 @@ class CSLangPack(BaseLangPack):
     MSG_LANGUAGE_FOLLOWS_TG = "(odpovídá jazyku vaší aplikace Telegram)"
     MSG_RECONFIGURE_HINT = "Pro změnu stiskněte tlačítko níže 👇"
 
+    IMG_SCHEDULE_TITLE = "Rozvrh výpadků (Oděsa a oblast):"
+    IMG_SCHEDULE_UPDATED = "Aktualizace rozvrhu ve zdroji:"
+    IMG_TIME_SLOTS = "Časové\nintervaly"
+    IMG_DAY_FORMAT = "{day}. {month}"
+    IMG_MONTHS = "ledna února března dubna května června července srpna září října listopadu prosince"
+    IMG_LEGEND_ON = "Elektřina je"
+    IMG_LEGEND_OFF = "Elektřina není"
+    IMG_LEGEND_FIRST_HALF = "Prvních 30 min."
+    IMG_LEGEND_SECOND_HALF = "Druhých 30 min."
+
     NOTIF_ATTENTION = "📢️  *POZOR*  📢"
     NOTIF_POWER_TURN_ON_TIME = "⏳Elektřina byla zapnutá"
     NOTIF_POWER_TURN_OFF_TIME = "⏳Elektřina byla vypnutá"
@@ -68,6 +78,7 @@ class CSLangPack(BaseLangPack):
     WORD_ENABLED_LOWER = "zapnuto"
     WORD_DISABLED_LOWER = "vypnuto"
     LANG_NAME = "čeština"
+    LANG_CODE = "cs"
 
     ERR_BOT_NOT_INITIALIZED = "Bot nebyl správně inicializován. Kontaktujte prosím administrátora."
     ERR_USER_NOT_FOUND = "Uživatel nebyl nalezen. Použijte znovu příkaz /start."

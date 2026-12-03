@@ -1,13 +1,18 @@
+import asyncio
+import os
 from datetime import UTC, datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from src.db.models import DtekSchedule
-from src.dtek import fetch_schedules
+from src.bot.constants import KYIV_TZ
+from src.bot.lang_pack.container import LangContainer
+from src.db.models import DtekSchedule, DtekScheduleImage
+from src.dtek import ParsedSchedule, fetch_schedules
+from src.dtek_image import render_schedule
 from src.logger.main import logger
 
 # GitHub caches the mirrors for 5 minutes, so polling faster only re-reads the same copy.
@@ -49,6 +54,8 @@ async def refresh_once(session: AsyncSession) -> None:
         set_={"hours": stmt.excluded.hours, "site_updated": stmt.excluded.site_updated, "date_fetched": func.now()},
     )
     await session.execute(stmt)
+    # Same transaction as the schedule rows, so the bot never sees new data with an old image (or vice versa).
+    await store_images(session, schedules, rows)
     await session.commit()
 
     site_updated = {s.site_updated for s in schedules}
@@ -57,8 +64,52 @@ async def refresh_once(session: AsyncSession) -> None:
     _last_rows = rows
 
 
+async def store_images(session: AsyncSession, schedules: list[ParsedSchedule], rows: dict) -> None:
+    """Re-renders DTEK_GROUP's changed days (yesterday..tomorrow) in every language; keeps at most 3 days x langs."""
+    group = os.getenv("DTEK_GROUP")
+    if not group:
+        return
+    today = datetime.now(KYIV_TZ).date()
+    yesterday, tomorrow = today - timedelta(days=1), today + timedelta(days=1)
+    changed = [
+        s
+        for s in schedules
+        if s.group_code == group
+        and yesterday <= s.day <= tomorrow
+        and rows[(s.group_code, s.day)] != _last_rows.get((s.group_code, s.day))
+    ]
+    if changed:
+        # Rendering is CPU-bound; keep it off the event loop the heartbeat job shares.
+        images = await asyncio.to_thread(_render_images, changed)
+        stmt = insert(DtekScheduleImage).values(images)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["group_code", "day", "lang"],
+            set_={"png": stmt.excluded.png, "site_updated": stmt.excluded.site_updated},
+        )
+        await session.execute(stmt)
+        logger.debug(f"Rendered {len(images)} DTEK schedule images for {[str(s.day) for s in changed]}")
+    await session.execute(
+        delete(DtekScheduleImage).where(or_(DtekScheduleImage.day < yesterday, DtekScheduleImage.group_code != group))
+    )
+
+
+def _render_images(schedules: list[ParsedSchedule]) -> list[dict]:
+    langpacks = list(LangContainer())
+    return [
+        {
+            "group_code": s.group_code,
+            "day": s.day,
+            "lang": langpack.LANG_CODE,
+            "png": render_schedule(s, langpack),
+            "site_updated": s.site_updated,
+        }
+        for s in schedules
+        for langpack in langpacks
+    ]
+
+
 async def dtek_job(scheduler: AsyncIOScheduler, session_factory: async_sessionmaker[AsyncSession]) -> None:
-    """Regular runs follow the hourly trigger; "still fresh" and failures move the next run explicitly."""
+    """Regular runs follow the interval trigger; "still fresh" and failures move the next run explicitly."""
     global _backoff
     try:
         async with session_factory() as session:

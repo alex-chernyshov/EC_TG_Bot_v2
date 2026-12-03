@@ -9,7 +9,7 @@ from src.bot.constants import KYIV_TZ
 from src.bot.keyboards import get_main_keyboard
 from src.bot.lang_pack.base import BaseLangPack
 from src.bot.utils import get_user_identity_from_update, button_rate_limited, registered_only
-from src.db.models import DtekSchedule
+from src.db.models import DtekSchedule, DtekScheduleImage
 from src.dtek import outage_intervals
 from src.logger.main import logger
 
@@ -36,6 +36,27 @@ async def handle_schedule(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     today = datetime.now(KYIV_TZ).date()
     session_factory = context.application.bot_data["session_factory"]
     async with session_factory() as session:
+        # Temporary experiment: the image replaces the text answer; text stays as the fallback.
+        if os.getenv("DTEK_SCHEDULE_AS_IMAGE", "").strip().lower() in {"1", "true", "yes", "on"}:
+            image = (
+                await session.execute(
+                    select(DtekScheduleImage).where(
+                        DtekScheduleImage.group_code == group,
+                        DtekScheduleImage.day == today,
+                        DtekScheduleImage.lang == langpack.LANG_CODE,
+                    )
+                )
+            ).scalar_one_or_none()
+            if image is not None:
+                log.info(
+                    f"Sending [DTEK {group}] schedule image day={today.isoformat()}, lang={image.lang}, site_updated={image.site_updated}"
+                )
+                await update.message.reply_photo(photo=image.png, reply_markup=keyboard)
+                return
+            log.warning(
+                f"No DTEK schedule image for group={group}, day={today.isoformat()}, lang={langpack.LANG_CODE}; sending text"
+            )
+
         result = await session.execute(
             select(DtekSchedule).where(DtekSchedule.group_code == group, DtekSchedule.day == today)
         )

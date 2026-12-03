@@ -51,6 +51,16 @@ class RULangPack(BaseLangPack):
     MSG_LANGUAGE_FOLLOWS_TG = "(соответствует языку вашего приложения Telegram)"
     MSG_RECONFIGURE_HINT = "Чтобы изменить их, нажмите кнопку ниже 👇"
 
+    IMG_SCHEDULE_TITLE = "График отключений (Одесса и обл.):"
+    IMG_SCHEDULE_UPDATED = "Обновление расписания в источнике:"
+    IMG_TIME_SLOTS = "Временные\nпромежутки"
+    IMG_DAY_FORMAT = "{day} {month}"
+    IMG_MONTHS = "января февраля марта апреля мая июня июля августа сентября октября ноября декабря"
+    IMG_LEGEND_ON = "Свет есть"
+    IMG_LEGEND_OFF = "Света нет"
+    IMG_LEGEND_FIRST_HALF = "Первые 30 мин."
+    IMG_LEGEND_SECOND_HALF = "Вторые 30 мин."
+
     NOTIF_ATTENTION = "📢️  *ВНИМАНИЕ*  📢"
     NOTIF_POWER_TURN_ON_TIME = "⏳Свет был"
     NOTIF_POWER_TURN_OFF_TIME = "⏳Света не было"
@@ -66,6 +76,7 @@ class RULangPack(BaseLangPack):
     WORD_ENABLED_LOWER = "включено"
     WORD_DISABLED_LOWER = "выключено"
     LANG_NAME = "русский"
+    LANG_CODE = "ru"
 
     ERR_BOT_NOT_INITIALIZED = "Бот некорректно инициализирован. Пожалуйста, свяжитесь с администратором."
     ERR_USER_NOT_FOUND = "Пользователь не найден. Пожалуйста, используйте команду /start еще раз."

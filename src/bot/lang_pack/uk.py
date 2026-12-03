@@ -49,6 +49,16 @@ class UKLangPack(BaseLangPack):
     MSG_LANGUAGE_FOLLOWS_TG = "(відповідає мові вашого застосунку Telegram)"
     MSG_RECONFIGURE_HINT = "Щоб змінити їх, натисніть кнопку нижче 👇"
 
+    IMG_SCHEDULE_TITLE = "Графік відключень (Одеса та обл.):"
+    IMG_SCHEDULE_UPDATED = "Оновлення розкладу в джерелі:"
+    IMG_TIME_SLOTS = "Часові\nпроміжки"
+    IMG_DAY_FORMAT = "{day} {month}"
+    IMG_MONTHS = "січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня"
+    IMG_LEGEND_ON = "Світло є"
+    IMG_LEGEND_OFF = "Світла нема"
+    IMG_LEGEND_FIRST_HALF = "Перші 30 хв."
+    IMG_LEGEND_SECOND_HALF = "Другі 30 хв."
+
     NOTIF_ATTENTION = "📢️  *УВАГА*  📢"
     NOTIF_POWER_TURN_ON_TIME = "⏳Світло було"
     NOTIF_POWER_TURN_OFF_TIME = "⏳Світла не було"
@@ -64,6 +74,7 @@ class UKLangPack(BaseLangPack):
     WORD_ENABLED_LOWER = "увімкнено"
     WORD_DISABLED_LOWER = "вимкнено"
     LANG_NAME = "українська"
+    LANG_CODE = "uk"
 
     ERR_BOT_NOT_INITIALIZED = "Бота некоректно ініціалізовано. Будь ласка, зв’яжіться з адміністратором."
     ERR_USER_NOT_FOUND = "Користувача не знайдено. Будь ласка, скористайтеся командою /start ще раз."
