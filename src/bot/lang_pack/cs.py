@@ -53,7 +53,6 @@ class CSLangPack(BaseLangPack):
 
     IMG_SCHEDULE_TITLE = "Rozvrh výpadků (Oděsa a oblast):"
     IMG_SCHEDULE_UPDATED = "Aktualizace rozvrhu ve zdroji:"
-    IMG_TIME_SLOTS = "Časové\nintervaly"
     IMG_DAY_FORMAT = "{day}. {month}"
     IMG_MONTHS = "ledna února března dubna května června července srpna září října listopadu prosince"
     IMG_LEGEND_ON = "Elektřina je"

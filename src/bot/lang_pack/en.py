@@ -51,7 +51,6 @@ class ENLangPack(BaseLangPack):
 
     IMG_SCHEDULE_TITLE = "Outage schedule (Odesa & region):"
     IMG_SCHEDULE_UPDATED = "Schedule updated at source:"
-    IMG_TIME_SLOTS = "Time\nslots"
     IMG_DAY_FORMAT = "{month} {day}"
     IMG_MONTHS = "January February March April May June July August September October November December"
     IMG_LEGEND_ON = "Power on"

@@ -49,7 +49,6 @@ class BaseLangPack:
     # Schedule image (src/dtek_image.py). IMG_MONTHS: 12 space-separated month names as used in IMG_DAY_FORMAT.
     IMG_SCHEDULE_TITLE = "{{IMG_SCHEDULE_TITLE}}"
     IMG_SCHEDULE_UPDATED = "{{IMG_SCHEDULE_UPDATED}}"
-    IMG_TIME_SLOTS = "{{IMG_TIME_SLOTS}}"
     IMG_DAY_FORMAT = "{{IMG_DAY_FORMAT}}"
     IMG_MONTHS = "{{IMG_MONTHS}}"
     IMG_LEGEND_ON = "{{IMG_LEGEND_ON}}"

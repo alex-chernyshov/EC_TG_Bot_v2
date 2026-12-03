@@ -8,10 +8,11 @@ from src.bot.lang_pack.base import BaseLangPack
 from src.dtek import OFF_HALVES, ParsedSchedule
 
 FONTS_DIR = Path(__file__).parent / "assets" / "fonts"
-# Layout is in reference-image pixels (1325 px wide); SCALE keeps text sharp after Telegram's compression.
+# Layout is in logical pixels, sized for portrait phone screens (720 px wide); SCALE keeps text sharp after
+# Telegram's compression.
 SCALE = 1.5
-PAD, LEFT_W, CELL_W, HEAD_H, ROW_H = 36, 170, 45, 82, 56
-LEGEND_W, LEGEND_H = 44, 56
+WIDTH, PAD, HEAD_H, ROW_H, BLOCK_GAP = 720, 32, 40, 64, 20
+LEGEND_W, LEGEND_H, LEGEND_GAP = 40, 44, 14
 
 BG, WHITE = "#F6F8FB", "#FFFFFF"
 TEXT, MUTED = "#1B1F24", "#6B7480"
@@ -21,81 +22,75 @@ BADGE, BADGE_BORDER = "#FFD666", "#E9B52E"
 
 
 def render_schedule(schedule: ParsedSchedule, langpack: BaseLangPack) -> bytes:
-    """PNG of one group's day in the style of the DTEK site table. Drawn only from `schedule`, like the text."""
-    pad, left_w, cell_w, head_h, row_h = _px(PAD), _px(LEFT_W), _px(CELL_W), _px(HEAD_H), _px(ROW_H)
-    legend_w, legend_h = _px(LEGEND_W), _px(LEGEND_H)
-    table_w, table_h = left_w + cell_w * 24, head_h + row_h
-    width = pad * 2 + table_w
-    table_top = _px(146)
-    legend_top = table_top + table_h + _px(38)
-    img = Image.new("RGB", (width, legend_top + legend_h + pad), BG)
+    """PNG of one group's day in the style of the DTEK site table, split into two 12-hour rows to fit phones.
+    Drawn only from `schedule`, like the text."""
+    width, pad = _px(WIDTH), _px(PAD)
+    head_h, row_h, block_gap = _px(HEAD_H), _px(ROW_H), _px(BLOCK_GAP)
+    legend_w, legend_h, legend_gap = _px(LEGEND_W), _px(LEGEND_H), _px(LEGEND_GAP)
+    table_w = width - 2 * pad
+    cell_w = table_w / 12
+    table_top = _px(176)
+    legend_top = table_top + 2 * (head_h + row_h + block_gap) + _px(14)
+    img = Image.new("RGB", (width, legend_top + 2 * legend_h + legend_gap + pad), BG)
     d = ImageDraw.Draw(img)
 
-    # Header: title, group pill, source update time.
-    d.text((pad, _px(62)), langpack.IMG_SCHEDULE_TITLE, font=_font(28, "Bold"), fill=TEXT, anchor="lm")
-    badge = f"{langpack.WORD_GROUP.capitalize()}: {schedule.group_code}"
-    badge_w = d.textlength(badge, font=_font(28)) + _px(48)
-    d.rounded_rectangle(
-        (width - pad - badge_w, _px(36), width - pad, _px(88)),
-        radius=_px(26),
-        fill=BADGE,
-        outline=BADGE_BORDER,
-        width=_px(1.5),
+    # Header: title, group and day pills, source update time.
+    d.text((pad, _px(44)), langpack.IMG_SCHEDULE_TITLE, font=_font(26, "Bold"), fill=TEXT, anchor="lm")
+    day = langpack.IMG_DAY_FORMAT.format(
+        day=schedule.day.day, month=langpack.IMG_MONTHS.split()[schedule.day.month - 1]
     )
-    d.text((width - pad - badge_w / 2, _px(62)), badge, font=_font(28), fill=TEXT, anchor="mm")
+    pills = ((f"{langpack.WORD_GROUP.capitalize()}: {schedule.group_code}", BADGE, BADGE_BORDER), (day, WHITE, BORDER))
+    x = pad
+    for text, fill, outline in pills:
+        pill_w = d.textlength(text, font=_font(22, "SemiBold")) + _px(36)
+        d.rounded_rectangle(
+            (x, _px(76), x + pill_w, _px(120)), radius=_px(22), fill=fill, outline=outline, width=_px(1.5)
+        )
+        d.text((x + pill_w / 2, _px(98)), text, font=_font(22, "SemiBold"), fill=TEXT, anchor="mm")
+        x += pill_w + _px(12)
     d.text(
-        (pad, _px(120)),
+        (pad, _px(146)),
         f"{langpack.IMG_SCHEDULE_UPDATED} {schedule.site_updated}",
-        font=_font(14),
+        font=_font(15),
         fill=MUTED,
         anchor="lm",
     )
 
-    # Table on its own layer, clipped to rounded corners.
-    table = Image.new("RGB", (table_w, table_h), WHITE)
-    td = ImageDraw.Draw(table)
-    td.rectangle((0, 0, table_w, head_h), fill=HEADER_BG)
-    td.multiline_text(
-        (_px(16), head_h / 2),
-        langpack.IMG_TIME_SLOTS,
-        font=_font(16, "SemiBold"),
-        fill=TEXT,
-        anchor="lm",
-        spacing=_px(2),
-    )
-    day = langpack.IMG_DAY_FORMAT.format(
-        day=schedule.day.day, month=langpack.IMG_MONTHS.split()[schedule.day.month - 1]
-    )
-    td.text((_px(16), head_h + row_h / 2), day, font=_font(17, "SemiBold"), fill=TEXT, anchor="lm")
-    for h in range(24):
-        x = left_w + h * cell_w
-        label = _vertical_text(f"{h:02d}-{h + 1:02d}", _font(16, "SemiBold"))
-        table.paste(TEXT, (x + (cell_w - label.width) // 2, _px(14)), label)
-        _draw_cell(table, x, head_h, cell_w, row_h, *OFF_HALVES[schedule.hours[str(h + 1)]])
-    for h in range(24):
-        x = left_w + h * cell_w
-        td.line((x, 0, x, table_h), fill=LINE, width=_px(1))
-    td.line((0, head_h, table_w, head_h), fill=LINE, width=_px(1))
-    mask = Image.new("L", table.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, table_w - 1, table_h - 1), radius=_px(12), fill=255)
-    img.paste(table, (pad, table_top), mask)
-    d.rounded_rectangle(
-        (pad, table_top, pad + table_w - 1, table_top + table_h - 1), radius=_px(12), outline=BORDER, width=_px(1)
-    )
+    # Two tables (00-12 over 12-24), each on its own layer clipped to rounded corners.
+    for block in range(2):
+        table = Image.new("RGB", (table_w, head_h + row_h), WHITE)
+        td = ImageDraw.Draw(table)
+        td.rectangle((0, 0, table_w, head_h), fill=HEADER_BG)
+        for i in range(12):
+            h = block * 12 + i
+            x0, x1 = round(i * cell_w), round((i + 1) * cell_w)
+            td.text(
+                ((x0 + x1) / 2, head_h / 2), f"{h:02d}-{h + 1:02d}", font=_font(14, "SemiBold"), fill=TEXT, anchor="mm"
+            )
+            _draw_cell(table, x0, head_h, x1 - x0, row_h, *OFF_HALVES[schedule.hours[str(h + 1)]])
+        for i in range(1, 12):
+            td.line((round(i * cell_w), 0, round(i * cell_w), head_h + row_h), fill=LINE, width=_px(1))
+        td.line((0, head_h, table_w, head_h), fill=LINE, width=_px(1))
+        top = table_top + block * (head_h + row_h + block_gap)
+        mask = Image.new("L", table.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, table.width - 1, table.height - 1), radius=_px(12), fill=255)
+        img.paste(table, (pad, top), mask)
+        d.rounded_rectangle(
+            (pad, top, pad + table.width - 1, top + table.height - 1), radius=_px(12), outline=BORDER, width=_px(1)
+        )
 
-    # Legend, drawn with the same cells as the table.
+    # Legend in a 2 x 2 grid, drawn with the same cells as the table.
     legend = (
         ((False, False), langpack.IMG_LEGEND_ON),
         ((True, True), langpack.IMG_LEGEND_OFF),
         ((True, False), langpack.IMG_LEGEND_FIRST_HALF),
         ((False, True), langpack.IMG_LEGEND_SECOND_HALF),
     )
-    x = pad
-    for halves, label in legend:
-        _draw_cell(img, x, legend_top, legend_w, legend_h, *halves)
-        d.rectangle((x, legend_top, x + legend_w, legend_top + legend_h), outline=BORDER, width=_px(1))
-        d.text((x + legend_w + _px(12), legend_top + legend_h / 2), label, font=_font(15), fill=TEXT, anchor="lm")
-        x += legend_w + _px(52) + int(d.textlength(label, font=_font(15)))
+    for i, (halves, label) in enumerate(legend):
+        x, y = pad + (i % 2) * table_w // 2, legend_top + (i // 2) * (legend_h + legend_gap)
+        _draw_cell(img, x, y, legend_w, legend_h, *halves)
+        d.rectangle((x, y, x + legend_w, y + legend_h), outline=BORDER, width=_px(1))
+        d.text((x + legend_w + _px(12), y + legend_h / 2), label, font=_font(17), fill=TEXT, anchor="lm")
 
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
@@ -109,14 +104,6 @@ def _px(value: float) -> int:
 @cache
 def _font(size: int, weight: str = "Regular") -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(FONTS_DIR / f"NotoSans-{weight}.ttf", _px(size))
-
-
-def _vertical_text(text: str, font: ImageFont.FreeTypeFont) -> Image.Image:
-    """Mask of `text` reading top-to-bottom, like the DTEK table's hour headers."""
-    height = _px(22)
-    mask = Image.new("L", (int(font.getlength(text)) + 2, height), 0)
-    ImageDraw.Draw(mask).text((0, height / 2), text, font=font, fill=255, anchor="lm")
-    return mask.rotate(-90, expand=True)
 
 
 @cache

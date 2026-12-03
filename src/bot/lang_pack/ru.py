@@ -53,7 +53,6 @@ class RULangPack(BaseLangPack):
 
     IMG_SCHEDULE_TITLE = "График отключений (Одесса и обл.):"
     IMG_SCHEDULE_UPDATED = "Обновление расписания в источнике:"
-    IMG_TIME_SLOTS = "Временные\nпромежутки"
     IMG_DAY_FORMAT = "{day} {month}"
     IMG_MONTHS = "января февраля марта апреля мая июня июля августа сентября октября ноября декабря"
     IMG_LEGEND_ON = "Свет есть"

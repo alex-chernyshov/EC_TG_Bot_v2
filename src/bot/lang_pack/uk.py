@@ -51,7 +51,6 @@ class UKLangPack(BaseLangPack):
 
     IMG_SCHEDULE_TITLE = "Графік відключень (Одеса та обл.):"
     IMG_SCHEDULE_UPDATED = "Оновлення розкладу в джерелі:"
-    IMG_TIME_SLOTS = "Часові\nпроміжки"
     IMG_DAY_FORMAT = "{day} {month}"
     IMG_MONTHS = "січня лютого березня квітня травня червня липня серпня вересня жовтня листопада грудня"
     IMG_LEGEND_ON = "Світло є"
