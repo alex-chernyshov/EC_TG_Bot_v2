@@ -10,13 +10,16 @@ from src.db.models import DtekSchedule
 from src.dtek import fetch_schedules
 from src.logger.main import logger
 
-REFRESH_INTERVAL_SECONDS = 3600
+# GitHub caches the mirrors for 5 minutes, so polling faster only re-reads the same copy.
+REFRESH_INTERVAL_SECONDS = 300
 JITTER = 0.1
-FAILURE_BACKOFF_START_SECONDS = 900
-FAILURE_BACKOFF_MAX_SECONDS = 6 * 3600
+FAILURE_BACKOFF_START_SECONDS = 300
+FAILURE_BACKOFF_MAX_SECONDS = 3600
 JOB_ID = "dtek_refresh"
 
 _backoff = FAILURE_BACKOFF_START_SECONDS
+# {(group_code, day): (hours, site_updated)} last written to the DB; unchanged refreshes skip the write.
+_last_rows: dict = {}
 
 
 async def seconds_until_next_fetch(session: AsyncSession) -> float:
@@ -29,7 +32,12 @@ async def seconds_until_next_fetch(session: AsyncSession) -> float:
 
 
 async def refresh_once(session: AsyncSession) -> None:
+    global _last_rows
     schedules = await fetch_schedules()
+    rows = {(s.group_code, s.day): (s.hours, s.site_updated) for s in schedules}
+    if rows == _last_rows:
+        return
+
     stmt = insert(DtekSchedule).values(
         [
             {"group_code": s.group_code, "day": s.day, "hours": s.hours, "site_updated": s.site_updated}
@@ -42,7 +50,11 @@ async def refresh_once(session: AsyncSession) -> None:
     )
     await session.execute(stmt)
     await session.commit()
-    logger.info(f"DTEK schedules refreshed: {len(schedules)} group/day rows")
+
+    site_updated = {s.site_updated for s in schedules}
+    if site_updated != {updated for _, updated in _last_rows.values()}:
+        logger.info(f"DTEK schedules updated (site updated {', '.join(sorted(site_updated))}): {len(schedules)} rows")
+    _last_rows = rows
 
 
 async def dtek_job(scheduler: AsyncIOScheduler, session_factory: async_sessionmaker[AsyncSession]) -> None:
@@ -52,7 +64,7 @@ async def dtek_job(scheduler: AsyncIOScheduler, session_factory: async_sessionma
         async with session_factory() as session:
             delay = await seconds_until_next_fetch(session)
             if delay > 0:
-                logger.info(f"DTEK schedules are fresh, next fetch in {delay:.0f}s")
+                logger.debug(f"DTEK schedules are fresh, next fetch in {delay:.0f}s")
             else:
                 await refresh_once(session)
                 _backoff = FAILURE_BACKOFF_START_SECONDS

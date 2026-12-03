@@ -1,26 +1,26 @@
-import base64
-import re
-import secrets
+import asyncio
 from datetime import date, datetime
 from typing import NamedTuple
-from urllib.parse import unquote
 
 import httpx
 
 from src.bot.constants import KYIV_TZ
+from src.logger.main import logger
 
-# The HTML page (/ua/shutdowns) sits behind an Incapsula JS challenge; the site's own AJAX endpoint does not.
-DTEK_BASE_URL = "https://www.dtek-oem.com.ua"
-DTEK_AJAX_URL = f"{DTEK_BASE_URL}/ua/ajax"
-USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-)
-# Any "update" older than the site's current one makes checkDisconUpdate return the full fact schedule.
-FORCE_UPDATE = "01.01.2000 00:00"
-# Yii2 stores the raw CSRF token PHP-serialized inside the _csrf-dtek-oem cookie.
-CSRF_TOKEN_RE = re.compile(r'i:1;s:\d+:"([^"]+)"')
+# dtek-oem.com.ua answers every non-browser client with an Incapsula challenge, so we read public mirrors that scrape
+# it with headless browsers. All mirrors are fetched each time and the one with the newest DTEK update wins.
+OUTAGE_DATA_UA_URL = "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/odesa.json"
+MRKAKTUZ_URL = "https://raw.githubusercontent.com/mrkaktuz/outages-data/data/dtek-oem.json"
+KOLY_URL = "https://vkardin.github.io/koly/v1/regions/odesa.json"
+SVITLOBOT_URL = "https://raw.githubusercontent.com/Svitlobot-official/timetables/main/odesa/{group}.json"
+GROUPS = [f"{queue}.{sub}" for queue in range(1, 7) for sub in (1, 2)]
+# DTEK's own "last updated" format, shown to users.
+SITE_UPDATED_FORMAT = "%d.%m.%Y %H:%M"
 # Hour keys are "1".."24" (1 = 00-01). Each value is yes | no | first | second (first/second = off for that half hour).
 OFF_HALVES = {"yes": (False, False), "no": (True, True), "first": (True, False), "second": (False, True)}
+HOUR_BY_OFF_HALVES = {halves: value for value, halves in OFF_HALVES.items()}
+# Svitlobot hour slots: 0 = on, 1 = off, 2 = off first half, 3 = off second half.
+SVITLOBOT_SLOTS = ("yes", "no", "first", "second")
 
 
 class ParsedSchedule(NamedTuple):
@@ -31,60 +31,115 @@ class ParsedSchedule(NamedTuple):
 
 
 async def fetch_schedules() -> list[ParsedSchedule]:
-    """Returns every group for every day DTEK publishes. Raises if the response is unusable."""
-    fact = await _fetch_fact()
+    """Returns every group for every day the freshest mirror publishes. Raises if every mirror is unusable."""
+    mirrors = {
+        "outage-data-ua": _from_outage_data_ua,
+        "mrkaktuz": _from_mrkaktuz,
+        "koly": _from_koly,
+        "svitlobot": _from_svitlobot,
+    }
+    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
+        results = await asyncio.gather(*(fetch(client) for fetch in mirrors.values()), return_exceptions=True)
 
+    usable = {}
+    for name, result in zip(mirrors, results):
+        if isinstance(result, Exception):
+            logger.warning(f"DTEK mirror {name} failed: {result!r}")
+        else:
+            usable[name] = result
+    if not usable:
+        raise RuntimeError(f"All DTEK mirrors failed: {list(mirrors)}")
+
+    name = max(usable, key=lambda n: min(datetime.strptime(s.site_updated, SITE_UPDATED_FORMAT) for s in usable[n]))
+    logger.debug(f"DTEK schedules taken from {name} (site updated {usable[name][0].site_updated})")
+    return usable[name]
+
+
+async def _get_json(client: httpx.AsyncClient, url: str) -> dict:
+    resp = await client.get(url)
+    resp.raise_for_status()
+    return resp.json()
+
+
+async def _from_outage_data_ua(client: httpx.AsyncClient) -> list[ParsedSchedule]:
+    """DTEK's own `fact` object, unchanged."""
+    return _parse_fact((await _get_json(client, OUTAGE_DATA_UA_URL))["fact"])
+
+
+async def _from_mrkaktuz(client: httpx.AsyncClient) -> list[ParsedSchedule]:
+    """DTEK's own `fact` object under `raw`."""
+    return _parse_fact((await _get_json(client, MRKAKTUZ_URL))["raw"]["fact"])
+
+
+async def _from_koly(client: httpx.AsyncClient) -> list[ParsedSchedule]:
+    """Per day, every group's outage intervals as "HH:MM" pairs."""
+    data = await _get_json(client, KOLY_URL)
+    site_updated = _site_updated_from_iso(data["updatedAt"])
+    return _validated(
+        [
+            ParsedSchedule(group, date.fromisoformat(day["date"]), _hours_from_intervals(intervals), site_updated)
+            for day in data["days"]
+            for group, intervals in day["groups"].items()
+        ]
+    )
+
+
+async def _from_svitlobot(client: httpx.AsyncClient) -> list[ParsedSchedule]:
+    """One file per group with the current week; days without a published schedule have `slots: null`."""
+    files = await asyncio.gather(*(_get_json(client, SVITLOBOT_URL.format(group=group)) for group in GROUPS))
+    return _validated(
+        [
+            ParsedSchedule(
+                data["group"],
+                date.fromisoformat(day["date"]),
+                {str(h): SVITLOBOT_SLOTS[slot] for h, slot in enumerate(day["slots"], start=1)},
+                _site_updated_from_iso(data["source_updated_at"]),
+            )
+            for data in files
+            for day in data["days"]
+            if day["slots"] is not None
+        ]
+    )
+
+
+def _parse_fact(fact: dict) -> list[ParsedSchedule]:
     parsed = []
     for day_ts, groups in fact["data"].items():
         day = datetime.fromtimestamp(int(day_ts), KYIV_TZ).date()
         for key, hours in groups.items():
-            if not key.startswith("GPV"):
-                continue
-            if set(hours) != {str(h) for h in range(1, 25)} or not set(hours.values()) <= OFF_HALVES.keys():
-                raise ValueError(f"Unexpected DTEK hours format for {key} on {day}: {hours!r}")
-            parsed.append(ParsedSchedule(key.removeprefix("GPV"), day, hours, fact["update"]))
+            if key.startswith("GPV"):
+                parsed.append(ParsedSchedule(key.removeprefix("GPV"), day, hours, fact["update"]))
+    return _validated(parsed)
+
+
+def _validated(parsed: list[ParsedSchedule]) -> list[ParsedSchedule]:
+    for s in parsed:
+        if set(s.hours) != {str(h) for h in range(1, 25)} or not set(s.hours.values()) <= OFF_HALVES.keys():
+            raise ValueError(f"Unexpected DTEK hours format for {s.group_code} on {s.day}: {s.hours!r}")
     if not parsed:
-        raise ValueError("DTEK page contained no group schedules")
+        raise ValueError("DTEK mirror contained no group schedules")
     return parsed
 
 
-async def _fetch_fact() -> dict:
-    """Two POSTs: the first (no token) is rejected with 400 but sets the CSRF cookie, the second fetches the data."""
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "application/json, text/javascript, */*; q=0.01",
-        "X-Requested-With": "XMLHttpRequest",
-        "Origin": DTEK_BASE_URL,
-        "Referer": f"{DTEK_BASE_URL}/ua/shutdowns",
-    }
-    async with httpx.AsyncClient(timeout=20, headers=headers) as client:
-        await client.post(DTEK_AJAX_URL, data={"method": "getHomeNum"})
-        cookie = next((v for k, v in client.cookies.items() if k.startswith("_csrf")), "")
-        token = CSRF_TOKEN_RE.search(unquote(cookie))
-        if token is None:
-            raise RuntimeError(f"DTEK did not issue a CSRF cookie (cookies={list(client.cookies.keys())})")
-
-        resp = await client.post(
-            DTEK_AJAX_URL,
-            data={"method": "checkDisconUpdate", "update": FORCE_UPDATE},
-            headers={"X-CSRF-Token": _mask_csrf_token(token.group(1))},
-        )
-        resp.raise_for_status()
-
-    try:
-        return resp.json()["fact"]
-    except (ValueError, KeyError):
-        # Typically an Incapsula anti-bot challenge stub served with HTTP 200.
-        raise RuntimeError(
-            f"DTEK response has no schedule data (status={resp.status_code}, size={len(resp.text)}): {resp.text[:200]!r}"
-        ) from None
+def _hours_from_intervals(intervals: list[dict]) -> dict[str, str]:
+    slots = [False] * 48  # half-hour slots
+    for interval in intervals:
+        if interval["type"] != "off":
+            raise ValueError(f"Unexpected interval type: {interval!r}")
+        for slot in range(_slot(interval["from"]), _slot(interval["to"])):
+            slots[slot] = True
+    return {str(h): HOUR_BY_OFF_HALVES[(slots[2 * h - 2], slots[2 * h - 1])] for h in range(1, 25)}
 
 
-def _mask_csrf_token(token: str) -> str:
-    """Yii2 Security::maskToken: base64url(mask + (mask XOR token))."""
-    raw = token.encode()
-    mask = secrets.token_bytes(len(raw))
-    return base64.urlsafe_b64encode(mask + bytes(a ^ b for a, b in zip(mask, raw))).decode()
+def _slot(hhmm: str) -> int:
+    hour, minute = map(int, hhmm.split(":"))
+    if minute not in (0, 30):
+        raise ValueError(f"Interval boundary is not on a half hour: {hhmm!r}")
+    return hour * 2 + minute // 30
+
+
+def _site_updated_from_iso(value: str) -> str:
+    return datetime.fromisoformat(value).astimezone(KYIV_TZ).strftime(SITE_UPDATED_FORMAT)
 
 
 def outage_intervals(hours: dict[str, str]) -> list[tuple[str, str]]:
