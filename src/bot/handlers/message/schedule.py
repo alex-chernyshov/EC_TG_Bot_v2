@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-from sqlalchemy import desc, select
+from sqlalchemy import select
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -32,26 +32,22 @@ async def handle_schedule(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     log.info("📒 User requested schedule")
 
-    # Latest day up to today: if the scheduler couldn't fetch today's data yet, the last known day is shown
-    # (the title carries its date).
+    # Only today's schedule: an older day would mislead users if the scheduler couldn't fetch today's data.
     today = datetime.now(KYIV_TZ).date()
     session_factory = context.application.bot_data["session_factory"]
     async with session_factory() as session:
         result = await session.execute(
-            select(DtekSchedule)
-            .where(DtekSchedule.group_code == group, DtekSchedule.day <= today)
-            .order_by(desc(DtekSchedule.day))
-            .limit(1)
+            select(DtekSchedule).where(DtekSchedule.group_code == group, DtekSchedule.day == today)
         )
         schedule = result.scalar_one_or_none()
 
     if schedule is None:
-        log.warning(f"No DTEK schedule in DB for group={group}")
+        log.warning(f"No DTEK schedule in DB for group={group}, day={today.isoformat()}")
         await update.message.reply_text(langpack.MSG_SCHEDULE_UNAVAILABLE, reply_markup=keyboard)
         return
 
     log.info(
-        f"Retrieved latest [DTEK {group}] schedule day={schedule.day.isoformat()}, "
+        f"Retrieved [DTEK {group}] schedule day={schedule.day.isoformat()}, "
         f"site_updated={schedule.site_updated}, date_fetched={schedule.date_fetched.isoformat()}"
     )
 
