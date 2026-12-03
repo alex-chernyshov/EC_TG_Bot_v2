@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -34,33 +34,24 @@ async def handle_schedule(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     # Only today's schedule: an older day would mislead users if the scheduler couldn't fetch today's data.
     today = datetime.now(KYIV_TZ).date()
+    attach_image = os.getenv("DTEK_SCHEDULE_ATTACH_IMAGE", "").strip().lower() in {"1", "true", "yes", "on"}
+    stmt = select(DtekSchedule).where(DtekSchedule.group_code == group, DtekSchedule.day == today)
+    if attach_image:
+        # One statement reads text and image from the same snapshot, so they can't straddle a scheduler commit.
+        stmt = stmt.add_columns(
+            DtekScheduleImage.png, DtekScheduleImage.hours, DtekScheduleImage.site_updated
+        ).outerjoin(
+            DtekScheduleImage,
+            and_(
+                DtekScheduleImage.group_code == DtekSchedule.group_code,
+                DtekScheduleImage.day == DtekSchedule.day,
+                DtekScheduleImage.lang == langpack.LANG_CODE,
+            ),
+        )
     session_factory = context.application.bot_data["session_factory"]
     async with session_factory() as session:
-        # Temporary experiment: the image replaces the text answer; text stays as the fallback.
-        if os.getenv("DTEK_SCHEDULE_AS_IMAGE", "").strip().lower() in {"1", "true", "yes", "on"}:
-            image = (
-                await session.execute(
-                    select(DtekScheduleImage).where(
-                        DtekScheduleImage.group_code == group,
-                        DtekScheduleImage.day == today,
-                        DtekScheduleImage.lang == langpack.LANG_CODE,
-                    )
-                )
-            ).scalar_one_or_none()
-            if image is not None:
-                log.info(
-                    f"Sending [DTEK {group}] schedule image day={today.isoformat()}, lang={image.lang}, site_updated={image.site_updated}"
-                )
-                await update.message.reply_photo(photo=image.png, reply_markup=keyboard)
-                return
-            log.warning(
-                f"No DTEK schedule image for group={group}, day={today.isoformat()}, lang={langpack.LANG_CODE}; sending text"
-            )
-
-        result = await session.execute(
-            select(DtekSchedule).where(DtekSchedule.group_code == group, DtekSchedule.day == today)
-        )
-        schedule = result.scalar_one_or_none()
+        row = (await session.execute(stmt)).one_or_none()
+    schedule = row[0] if row else None
 
     if schedule is None:
         log.warning(f"No DTEK schedule in DB for group={group}, day={today.isoformat()}")
@@ -80,4 +71,18 @@ async def handle_schedule(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         lines.append(langpack.MSG_SCHEDULE_NO_OUTAGES)
     lines += ["", f"{langpack.MSG_SCHEDULE_UPDATED} {schedule.site_updated}"]
 
+    if attach_image:
+        # The text is the ground truth: an image drawn from any other data is never attached.
+        png, image_hours, image_site_updated = row[1:]
+        image_id = f"group={group}, day={today.isoformat()}, lang={langpack.LANG_CODE}"
+        if png is None:
+            log.warning(f"No DTEK schedule image for {image_id}")
+        elif (image_hours, image_site_updated) != (schedule.hours, schedule.site_updated):
+            log.error(
+                f"DTEK schedule image for {image_id} is out of sync with the text "
+                f"(image site_updated={image_site_updated}, text site_updated={schedule.site_updated}); not attaching"
+            )
+        else:
+            await update.message.reply_photo(photo=png, caption="\n".join(lines), reply_markup=keyboard)
+            return
     await update.message.reply_text("\n".join(lines), reply_markup=keyboard)

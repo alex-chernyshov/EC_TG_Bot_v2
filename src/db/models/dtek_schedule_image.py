@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Date, Integer, LargeBinary, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 
 from src.db.models.base import Base
 
@@ -15,4 +16,6 @@ class DtekScheduleImage(Base):
     day = Column(Date, nullable=False)  # Kyiv calendar day
     lang = Column(String, nullable=False)  # BaseLangPack.LANG_CODE
     png = Column(LargeBinary, nullable=False)
-    site_updated = Column(String, nullable=False)  # DTEK's own "last updated" text the image shows
+    # The exact data the image was drawn from; the bot attaches it only if both equal the dtek_schedules row.
+    hours = Column(JSONB, nullable=False)
+    site_updated = Column(String, nullable=False)

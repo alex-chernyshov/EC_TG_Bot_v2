@@ -84,7 +84,7 @@ async def store_images(session: AsyncSession, schedules: list[ParsedSchedule], r
         stmt = insert(DtekScheduleImage).values(images)
         stmt = stmt.on_conflict_do_update(
             index_elements=["group_code", "day", "lang"],
-            set_={"png": stmt.excluded.png, "site_updated": stmt.excluded.site_updated},
+            set_={"png": stmt.excluded.png, "hours": stmt.excluded.hours, "site_updated": stmt.excluded.site_updated},
         )
         await session.execute(stmt)
         logger.debug(f"Rendered {len(images)} DTEK schedule images for {[str(s.day) for s in changed]}")
@@ -101,6 +101,7 @@ def _render_images(schedules: list[ParsedSchedule]) -> list[dict]:
             "day": s.day,
             "lang": langpack.LANG_CODE,
             "png": render_schedule(s, langpack),
+            "hours": s.hours,
             "site_updated": s.site_updated,
         }
         for s in schedules
