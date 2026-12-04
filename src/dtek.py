@@ -142,9 +142,14 @@ def _site_updated_from_iso(value: str) -> str:
     return datetime.fromisoformat(value).astimezone(KYIV_TZ).strftime(SITE_UPDATED_FORMAT)
 
 
+def off_slots(hours: dict[str, str]) -> list[bool]:
+    """48 half-hour slots of the day; True = outage."""
+    return [off for h in range(1, 25) for off in OFF_HALVES[hours[str(h)]]]
+
+
 def outage_intervals(hours: dict[str, str]) -> list[tuple[str, str]]:
     """Merge half-hour outage slots into ("HH:MM", "HH:MM") intervals."""
-    slots = [off for h in range(1, 25) for off in OFF_HALVES[hours[str(h)]]]  # 48 half-hour slots
+    slots = off_slots(hours)
 
     intervals = []
     start = None

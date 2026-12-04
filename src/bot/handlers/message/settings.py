@@ -42,7 +42,7 @@ async def handle_settings(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
 
     logger.bind(username=u_identity).info("⚙️  User requested current settings")
 
-    summary = get_settings_summary(langpack, db_user.notifs_enabled, db_user.night_notif_sound_enabled)
+    summary = get_settings_summary(langpack, db_user)
     await update.message.reply_text(
         f"{langpack.MSG_CURRENT_SETTINGS}\n\n{summary}\n\n{langpack.MSG_RECONFIGURE_HINT}",
         reply_markup=get_settings_keyboard(langpack),

@@ -19,6 +19,9 @@ class UKLangPack(BaseLangPack):
     MSG_PRESS_OPTION = "Натисніть 1 або 2 👇"
     MSG_WELCOME_USER = "Ласкаво просимо, {username}!"
     MSG_Q_ENABLE_NOTIFS = "Бажаєте увімкнути сповіщення (бот самостійно надсилатиме повідомлення в чат у моменти, коли світло вмикають/вимикають)?"
+    MSG_Q_ENABLE_SCHEDULE_NOTIFS = (
+        "🧪 Бажаєте отримувати сповіщення, коли ДТЕК оновлює графік відключень на сьогодні? (експериментальна функція)"
+    )
     MSG_GEN_NOT_REQUIRED = "⚡️ У будинку є світло ⚡️\n\nГенератор не потрібен"
     MSG_GEN_ON = "🔋 *Генератор ПРАЦЮЄ* 🔋"
     MSG_GEN_OFF = "🪫 *Генератор НЕ ПРАЦЮЄ* 🪫"
@@ -45,6 +48,7 @@ class UKLangPack(BaseLangPack):
     MSG_TIME_SINCE_POWER_ON = "⏳ З моменту увімкнення минуло"
     MSG_CURRENT_SETTINGS = "⚙️ Ваші поточні налаштування:"
     MSG_SETTING_NOTIFS = "🔔 Сповіщення:"
+    MSG_SETTING_SCHEDULE_NOTIFS = "📒 Сповіщення про зміну графіка:"
     MSG_SETTING_LANGUAGE = "🌐 Мова:"
     MSG_LANGUAGE_FOLLOWS_TG = "(відповідає мові вашого застосунку Telegram)"
     MSG_RECONFIGURE_HINT = "Щоб змінити їх, натисніть кнопку нижче 👇"
@@ -62,6 +66,7 @@ class UKLangPack(BaseLangPack):
     NOTIF_POWER_TURN_ON_TIME = "⏳Світло було"
     NOTIF_POWER_TURN_OFF_TIME = "⏳Світла не було"
     NOTIF_POWER_SURGE_WARN = "⚠️ Можливо, причиною став стрибок напруги в електромережі\\."
+    NOTIF_SCHEDULE_CHANGED = "ДТЕК оновив графік відключень на сьогодні:"
     NOTIF_FOOTER = "_Ви отримали це повідомлення, тому що увімкнули сповіщення в налаштуваннях бота\\. Їх можна в будь\\-який момент вимкнути\\._"
 
     WORD_MINUTES = "хв"

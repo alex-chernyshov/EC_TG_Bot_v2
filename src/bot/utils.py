@@ -21,8 +21,10 @@ from src.bot.constants import (
     GEN_WORKTIME_SCHEDULE_WEEKDAY,
     GEN_WORKTIME_SCHEDULE_WEEKEND,
 )
+from src.bot.keyboards import get_main_keyboard, get_night_sound_choice_keyboard, get_night_sound_options_text
 from src.bot.lang_pack.base import BaseLangPack
-from src.db.models import User
+from src.db.models import DtekSchedule, User
+from src.dtek import outage_intervals
 from src.logger.main import logger
 
 
@@ -179,30 +181,58 @@ async def get_user_from_db(session_factory: async_sessionmaker, user_id: int) ->
         return result.scalar_one_or_none()
 
 
-def get_settings_summary(langpack: BaseLangPack, notifications_enabled: bool, night_sound_enabled: bool | None) -> str:
+def get_settings_summary(langpack: BaseLangPack, user: User) -> str:
     """One line per setting, shared by Settings display and reconfiguration completion."""
 
     def on_off(enabled: bool) -> str:
         return langpack.WORD_ENABLED_LOWER if enabled else langpack.WORD_DISABLED_LOWER
 
-    lines = [f"{langpack.MSG_SETTING_NOTIFS} {on_off(notifications_enabled)}"]
-    if notifications_enabled and night_sound_enabled is not None:
+    lines = [f"{langpack.MSG_SETTING_NOTIFS} {on_off(user.notifs_enabled)}"]
+    if user.is_admin:
+        # Experimental: schedule change notifications are exposed to admins only
+        lines.append(f"{langpack.MSG_SETTING_SCHEDULE_NOTIFS} {on_off(user.schedule_notifs_enabled)}")
+    if user.notifs_enabled or (user.is_admin and user.schedule_notifs_enabled):
         # Night sound only matters when notifications are enabled
-        lines.append(f"🌙 {langpack.MSG_NOTIF_NIGHT_SOUND}: {on_off(night_sound_enabled)}")
+        lines.append(f"🌙 {langpack.MSG_NOTIF_NIGHT_SOUND}: {on_off(user.night_notif_sound_enabled)}")
     lines.append(f"{langpack.MSG_SETTING_LANGUAGE} {langpack.LANG_NAME} {langpack.MSG_LANGUAGE_FOLLOWS_TG}")
     return "\n".join(lines)
 
 
-def get_completion_message(
-    langpack: BaseLangPack,
-    is_reconfiguration: bool,
-    notifications_enabled: bool,
-    night_sound_enabled: bool | None = None,
-) -> str:
+def get_completion_message(langpack: BaseLangPack, is_reconfiguration: bool, user: User) -> str:
     """Get completion message based on flow type and settings."""
     title = langpack.MSG_SETTINGS_UPDATED if is_reconfiguration else langpack.MSG_REGISTRATION_COMPLETED
-    summary = get_settings_summary(langpack, notifications_enabled, night_sound_enabled)
+    summary = get_settings_summary(langpack, user)
     return f"{title}:\n\n{summary}"
+
+
+async def ask_night_sound(query, langpack: BaseLangPack) -> None:
+    """Last step of the registration/settings flow, asked when any notifications are enabled."""
+    await query.edit_message_text(
+        f"{langpack.MSG_NOTIFICATIONS_ON}\n\n{get_night_sound_options_text(langpack)}\n\n{langpack.MSG_PRESS_OPTION}",
+        reply_markup=get_night_sound_choice_keyboard(langpack),
+    )
+
+
+async def finish_settings_flow(
+    query, context: ContextTypes.DEFAULT_TYPE, langpack: BaseLangPack, user: User, user_identity: str
+) -> None:
+    is_reconfiguration = context.user_data.get("is_reconfiguration", False)
+    await query.edit_message_text(get_completion_message(langpack, is_reconfiguration, user))
+    if not is_reconfiguration:
+        await query.message.reply_text(langpack.MSG_USE_KEYBOARD, reply_markup=get_main_keyboard(langpack))
+    await cleanup_registration_context(context, user_identity)
+
+
+def format_schedule(langpack: BaseLangPack, schedule: DtekSchedule) -> str:
+    """Plain-text schedule, shared by the Schedule button and schedule change notifications."""
+    intervals = outage_intervals(schedule.hours)
+    lines = [f"{langpack.MSG_SCHEDULE_TITLE} {schedule.day:%d.%m.%Y} ({langpack.WORD_GROUP} {schedule.group_code})", ""]
+    if intervals:
+        lines += [f"🪫 {start} – {end}" for start, end in intervals]
+    else:
+        lines.append(langpack.MSG_SCHEDULE_NO_OUTAGES)
+    lines += ["", f"{langpack.MSG_SCHEDULE_UPDATED} {schedule.site_updated}"]
+    return "\n".join(lines)
 
 
 def build_button_pattern(attr: str, languages: list[BaseLangPack]) -> str:

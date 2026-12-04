@@ -18,6 +18,7 @@ from telegram.ext import (
 
 from src.bot.handlers.callback_query.night_sound import handle_night_sound_choice
 from src.bot.handlers.callback_query.notifications import handle_notification_choice
+from src.bot.handlers.callback_query.schedule_notifications import handle_schedule_notification_choice
 from src.bot.handlers.callback_query.settings_reconfigure import handle_settings_reconfigure
 from src.bot.handlers.command.msg_all import msg_all
 from src.bot.handlers.command.start import start
@@ -27,6 +28,7 @@ from src.bot.handlers.message.power_status import handle_power_status
 from src.bot.handlers.message.report_error import handle_report_error
 from src.bot.handlers.message.settings import handle_settings
 from src.bot.jobs.power_notifications import check_and_send_notifications
+from src.bot.jobs.schedule_notifications import check_and_send_schedule_notifications
 
 from src.bot.lang_pack.container import LangContainer
 from src.bot.utils import build_button_pattern
@@ -93,6 +95,7 @@ def start_bot() -> None:
     app.bot_data["semaphore"]: asyncio.Semaphore = asyncio.Semaphore(max_concurrency)
     app.bot_data["languages"]: LangContainer = languages
     app.bot_data["last_notified_status_id"]: int | None = None
+    app.bot_data["last_notified_schedule"]: tuple | None = None
     app.bot_data["button_rate_limit_per_sec"]: int = button_rate_limit_per_sec
     app.bot_data["button_rate_limit_window_seconds"]: float = button_rate_limit_window_seconds
     app.bot_data["button_rate_limit_buckets"]: dict[int, deque[float]] = {}
@@ -102,6 +105,7 @@ def start_bot() -> None:
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("msgAll", msg_all))
     app.add_handler(CallbackQueryHandler(handle_notification_choice, pattern="^notif_(yes|no)$"))
+    app.add_handler(CallbackQueryHandler(handle_schedule_notification_choice, pattern="^schedule_notif_(yes|no)$"))
     app.add_handler(CallbackQueryHandler(handle_night_sound_choice, pattern="^night_sound_(yes|no)$"))
     app.add_handler(CallbackQueryHandler(handle_settings_reconfigure, pattern="^settings_reconfigure$"))
 
@@ -148,6 +152,8 @@ def start_bot() -> None:
         first=1,  # Start after 1 second
     )
     logger.info(f"Notification polling task scheduled every {interval:.1f}s secs...")
+    app.job_queue.run_repeating(check_and_send_schedule_notifications, interval=interval, first=1)
+    logger.info(f"Schedule notification polling task scheduled every {interval:.1f}s secs...")
 
     logger.info("Bot started and ready to receive messages - starting polling...")
     app.run_polling()

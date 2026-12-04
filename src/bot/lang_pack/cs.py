@@ -21,6 +21,9 @@ class CSLangPack(BaseLangPack):
     MSG_Q_ENABLE_NOTIFS = (
         "Chcete zapnout oznámení (bot bude automaticky posílat zprávy do chatu, když se elektřina zapne/vypne)?"
     )
+    MSG_Q_ENABLE_SCHEDULE_NOTIFS = (
+        "🧪 Chcete dostávat oznámení, když DTEK aktualizuje dnešní rozvrh výpadků? (experimentální funkce)"
+    )
     MSG_GEN_NOT_REQUIRED = "⚡️ Elektřina je ZAPNUTÁ ⚡️\n\nGenerátor není potřeba"
     MSG_GEN_ON = "🔋 *Generátor BĚŽÍ* 🔋"
     MSG_GEN_OFF = "🪫 *Generátor NEBĚŽÍ* 🪫"
@@ -47,6 +50,7 @@ class CSLangPack(BaseLangPack):
     MSG_TIME_SINCE_POWER_ON = "⏳ Čas od zapnutí"
     MSG_CURRENT_SETTINGS = "⚙️ Vaše aktuální nastavení:"
     MSG_SETTING_NOTIFS = "🔔 Oznámení:"
+    MSG_SETTING_SCHEDULE_NOTIFS = "📒 Oznámení o změně rozvrhu:"
     MSG_SETTING_LANGUAGE = "🌐 Jazyk:"
     MSG_LANGUAGE_FOLLOWS_TG = "(odpovídá jazyku vaší aplikace Telegram)"
     MSG_RECONFIGURE_HINT = "Pro změnu stiskněte tlačítko níže 👇"
@@ -64,6 +68,7 @@ class CSLangPack(BaseLangPack):
     NOTIF_POWER_TURN_ON_TIME = "⏳Elektřina byla zapnutá"
     NOTIF_POWER_TURN_OFF_TIME = "⏳Elektřina byla vypnutá"
     NOTIF_POWER_SURGE_WARN = "⚠️ Mohlo to být způsobeno přepětím v síti\\."
+    NOTIF_SCHEDULE_CHANGED = "DTEK aktualizoval dnešní rozvrh výpadků:"
     NOTIF_FOOTER = (
         "_Tuto zprávu jste dostali, protože jste v nastavení bota zapnuli oznámení\\. Můžete je kdykoli vypnout\\._"
     )

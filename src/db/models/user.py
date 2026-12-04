@@ -1,6 +1,6 @@
 from sqlalchemy import Column, String, Boolean, BigInteger
 from sqlalchemy import DateTime
-from sqlalchemy import func
+from sqlalchemy import false, func
 
 from src.db.models.base import Base
 
@@ -18,6 +18,7 @@ class User(Base):
     is_admin = Column(Boolean, default=False)
     notifs_enabled = Column(Boolean, default=True)
     night_notif_sound_enabled = Column(Boolean, default=True)
+    schedule_notifs_enabled = Column(Boolean, default=False, server_default=false())  # experimental, admins only
 
     date_created = Column(DateTime(timezone=True), server_default=func.now())
     date_updated = Column(DateTime(timezone=True), onupdate=func.now())

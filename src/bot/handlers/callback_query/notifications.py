@@ -4,13 +4,13 @@ from telegram.ext import (
     ContextTypes,
 )
 
-from src.bot.keyboards import get_night_sound_choice_keyboard, get_night_sound_options_text, get_main_keyboard
+from src.bot.keyboards import get_schedule_notif_choice_keyboard
 from src.bot.lang_pack.base import BaseLangPack
 from src.bot.utils import (
     get_user_identity_from_query,
     get_user_from_db,
-    get_completion_message,
-    cleanup_registration_context,
+    ask_night_sound,
+    finish_settings_flow,
 )
 from src.db.models import User
 from src.logger.main import logger
@@ -54,23 +54,20 @@ async def handle_notification_choice(update: Update, context: ContextTypes.DEFAU
     # Update user notification preference
     async with session_factory() as session:
         result = await session.execute(select(User).where(User.id == user_id))
-        db_user = result.scalar_one_or_none()
-        if db_user:
-            db_user.notifs_enabled = notifs_enabled
-            await session.commit()
-            logger.bind(username=u_identity).info(f"User updated: notifs_enabled={notifs_enabled}")
+        db_user = result.scalar_one()
+        db_user.notifs_enabled = notifs_enabled
+        await session.commit()
+        logger.bind(username=u_identity).info(f"User updated: notifs_enabled={notifs_enabled}")
 
-    if notifs_enabled:
-        # Ask about night notification sound
+    if db_user.is_admin:
+        # Experimental: schedule change notifications are offered to admins only
         await query.edit_message_text(
-            f"{langpack.MSG_NOTIFICATIONS_ON}\n\n{get_night_sound_options_text(langpack)}\n\n{langpack.MSG_PRESS_OPTION}",
-            reply_markup=get_night_sound_choice_keyboard(langpack),
+            langpack.MSG_Q_ENABLE_SCHEDULE_NOTIFS,
+            reply_markup=get_schedule_notif_choice_keyboard(langpack),
         )
+        logger.bind(username=u_identity).info("Waiting for schedule notifications preference from user...")
+    elif notifs_enabled:
+        await ask_night_sound(query, langpack)
         logger.bind(username=u_identity).info("Waiting for night sound preference from user...")
     else:
-        is_reconfiguration = context.user_data.get("is_reconfiguration", False)
-        completion_text = get_completion_message(langpack, is_reconfiguration, notifications_enabled=False)
-        await query.edit_message_text(completion_text)
-        if not is_reconfiguration:
-            await query.message.reply_text(langpack.MSG_USE_KEYBOARD, reply_markup=get_main_keyboard(langpack))
-        await cleanup_registration_context(context, u_identity)
+        await finish_settings_flow(query, context, langpack, db_user, u_identity)

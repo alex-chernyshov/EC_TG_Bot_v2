@@ -19,6 +19,9 @@ class ENLangPack(BaseLangPack):
     MSG_PRESS_OPTION = "Press 1 or 2 👇"
     MSG_WELCOME_USER = "Welcome, {username}!"
     MSG_Q_ENABLE_NOTIFS = "Would you like to enable notifications (the bot will automatically send messages to the chat when the power is turned on/off)?"
+    MSG_Q_ENABLE_SCHEDULE_NOTIFS = (
+        "🧪 Would you like to get notifications when DTEK updates today's outage schedule? (experimental feature)"
+    )
     MSG_GEN_NOT_REQUIRED = "⚡️ Power is ON ⚡️\n\nGenerator not required"
     MSG_GEN_ON = "🔋 *Generator is RUNNING* 🔋"
     MSG_GEN_OFF = "🪫 *Generator is NOT RUNNING* 🪫"
@@ -45,6 +48,7 @@ class ENLangPack(BaseLangPack):
     MSG_TIME_SINCE_POWER_ON = "⏳ Time since power\\-on"
     MSG_CURRENT_SETTINGS = "⚙️ Your current settings:"
     MSG_SETTING_NOTIFS = "🔔 Notifications:"
+    MSG_SETTING_SCHEDULE_NOTIFS = "📒 Schedule change notifications:"
     MSG_SETTING_LANGUAGE = "🌐 Language:"
     MSG_LANGUAGE_FOLLOWS_TG = "(follows your Telegram app language)"
     MSG_RECONFIGURE_HINT = "To change them, press the button below 👇"
@@ -62,6 +66,7 @@ class ENLangPack(BaseLangPack):
     NOTIF_POWER_TURN_ON_TIME = "⏳Power was on for"
     NOTIF_POWER_TURN_OFF_TIME = "⏳Power was off for"
     NOTIF_POWER_SURGE_WARN = "⚠️ It could be caused by a power surge\\."
+    NOTIF_SCHEDULE_CHANGED = "DTEK has updated today's outage schedule:"
     NOTIF_FOOTER = "_You received this message because you enabled notifications in the bot settings\\. You can disable them at any time\\._"
 
     WORD_MINUTES = "min"

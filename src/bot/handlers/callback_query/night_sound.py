@@ -4,13 +4,11 @@ from telegram.ext import (
     ContextTypes,
 )
 
-from src.bot.keyboards import get_main_keyboard
 from src.bot.lang_pack.base import BaseLangPack
 from src.bot.utils import (
     get_user_identity_from_query,
     get_user_from_db,
-    get_completion_message,
-    cleanup_registration_context,
+    finish_settings_flow,
 )
 from src.db.models import User
 from src.logger.main import logger
@@ -54,17 +52,9 @@ async def handle_night_sound_choice(update: Update, context: ContextTypes.DEFAUL
     # Update user night sound preference
     async with session_factory() as session:
         result = await session.execute(select(User).where(User.id == user_id))
-        db_user = result.scalar_one_or_none()
-        if db_user:
-            db_user.night_notif_sound_enabled = night_sound_enabled
-            await session.commit()
-            logger.bind(username=u_identity).info(f"User updated: night_notif_sound_enabled={night_sound_enabled}")
+        db_user = result.scalar_one()
+        db_user.night_notif_sound_enabled = night_sound_enabled
+        await session.commit()
+        logger.bind(username=u_identity).info(f"User updated: night_notif_sound_enabled={night_sound_enabled}")
 
-    is_reconfiguration = context.user_data.get("is_reconfiguration", False)
-    completion_text = get_completion_message(
-        langpack, is_reconfiguration, notifications_enabled=True, night_sound_enabled=night_sound_enabled
-    )
-    await query.edit_message_text(completion_text)
-    if not is_reconfiguration:
-        await query.message.reply_text(langpack.MSG_USE_KEYBOARD, reply_markup=get_main_keyboard(langpack))
-    await cleanup_registration_context(context, u_identity)
+    await finish_settings_flow(query, context, langpack, db_user, u_identity)

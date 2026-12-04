@@ -53,3 +53,14 @@ def get_notification_choice_keyboard(langpack: BaseLangPack) -> InlineKeyboardMa
         ]
     ]
     return InlineKeyboardMarkup(keyboard)
+
+
+def get_schedule_notif_choice_keyboard(langpack: BaseLangPack) -> InlineKeyboardMarkup:
+    """Get inline keyboard for schedule change notifications preference choice."""
+    keyboard = [
+        [
+            InlineKeyboardButton(langpack.INLINE_BTN_YES, callback_data="schedule_notif_yes"),
+            InlineKeyboardButton(langpack.INLINE_BTN_NO, callback_data="schedule_notif_no"),
+        ]
+    ]
+    return InlineKeyboardMarkup(keyboard)

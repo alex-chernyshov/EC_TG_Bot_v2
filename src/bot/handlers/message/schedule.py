@@ -8,9 +8,8 @@ from telegram.ext import ContextTypes
 from src.bot.constants import KYIV_TZ
 from src.bot.keyboards import get_main_keyboard
 from src.bot.lang_pack.base import BaseLangPack
-from src.bot.utils import get_user_identity_from_update, button_rate_limited, registered_only
+from src.bot.utils import get_user_identity_from_update, button_rate_limited, registered_only, format_schedule
 from src.db.models import DtekSchedule, DtekScheduleImage
-from src.dtek import outage_intervals
 from src.logger.main import logger
 
 
@@ -63,13 +62,7 @@ async def handle_schedule(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         f"site_updated={schedule.site_updated}, date_fetched={schedule.date_fetched.isoformat()}"
     )
 
-    intervals = outage_intervals(schedule.hours)
-    lines = [f"{langpack.MSG_SCHEDULE_TITLE} {schedule.day:%d.%m.%Y} ({langpack.WORD_GROUP} {group})", ""]
-    if intervals:
-        lines += [f"🪫 {start} – {end}" for start, end in intervals]
-    else:
-        lines.append(langpack.MSG_SCHEDULE_NO_OUTAGES)
-    lines += ["", f"{langpack.MSG_SCHEDULE_UPDATED} {schedule.site_updated}"]
+    text = format_schedule(langpack, schedule)
 
     if attach_image:
         # The text is the ground truth: an image drawn from any other data is never attached.
@@ -83,6 +76,6 @@ async def handle_schedule(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
                 f"(image site_updated={image_site_updated}, text site_updated={schedule.site_updated}); not attaching"
             )
         else:
-            await update.message.reply_photo(photo=png, caption="\n".join(lines), reply_markup=keyboard)
+            await update.message.reply_photo(photo=png, caption=text, reply_markup=keyboard)
             return
-    await update.message.reply_text("\n".join(lines), reply_markup=keyboard)
+    await update.message.reply_text(text, reply_markup=keyboard)
