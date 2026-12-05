@@ -21,9 +21,7 @@ class CSLangPack(BaseLangPack):
     MSG_Q_ENABLE_NOTIFS = (
         "Chcete zapnout oznámení (bot bude automaticky posílat zprávy do chatu, když se elektřina zapne/vypne)?"
     )
-    MSG_Q_ENABLE_SCHEDULE_NOTIFS = (
-        "🧪 Chcete dostávat oznámení, když DTEK aktualizuje dnešní rozvrh výpadků? (experimentální funkce)"
-    )
+    MSG_Q_ENABLE_SCHEDULE_NOTIFS = "Chcete dostávat oznámení, když DTEK aktualizuje rozvrh výpadků?"
     MSG_GEN_NOT_REQUIRED = "⚡️ Elektřina je ZAPNUTÁ ⚡️\n\nGenerátor není potřeba"
     MSG_GEN_ON = "🔋 *Generátor BĚŽÍ* 🔋"
     MSG_GEN_OFF = "🪫 *Generátor NEBĚŽÍ* 🪫"
