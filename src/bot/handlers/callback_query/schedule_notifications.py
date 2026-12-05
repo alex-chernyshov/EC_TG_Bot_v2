@@ -16,7 +16,7 @@ from src.logger.main import logger
 
 
 async def handle_schedule_notification_choice(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Handle user's choice about schedule change notifications (experimental, asked to admins only)."""
+    """Handle user's choice about schedule change notifications."""
     query = update.callback_query
     if query is None:
         logger.warning("Received schedule notification choice callback but query is None")

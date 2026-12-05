@@ -20,7 +20,7 @@ def _is_older(site_updated: str, than: str) -> bool:
 
 
 async def check_and_send_schedule_notifications(context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Notify about changes in the rest of today's DTEK schedule (experimental, admins only)."""
+    """Notify about changes in the rest of today's DTEK schedule."""
     bot_data = context.application.bot_data
     group = os.getenv("DTEK_GROUP")
     if not group:
@@ -62,10 +62,7 @@ async def check_and_send_schedule_notifications(context: ContextTypes.DEFAULT_TY
                 change = "changed"
             bot_data["last_notified_schedule"] = current
 
-            users_result = await session.execute(
-                # Experimental: admins only
-                select(User).where(User.schedule_notifs_enabled.is_(True), User.is_admin.is_(True))
-            )
+            users_result = await session.execute(select(User).where(User.schedule_notifs_enabled.is_(True)))
             users = users_result.scalars().all()
 
         is_night = is_nighttime()
@@ -78,7 +75,7 @@ async def check_and_send_schedule_notifications(context: ContextTypes.DEFAULT_TY
         for user in users:
             langpack = bot_data["languages"].from_langcode(user.language_code)
             text = (
-                f"{langpack.NOTIF_ATTENTION}\n\n{langpack.NOTIF_SCHEDULE_CHANGED}\n\n"
+                f"{langpack.NOTIF_SCHEDULE_CHANGED}\n\n"
                 f"{escape_markdown(format_schedule(langpack, schedule), version=2)}\n\n{langpack.NOTIF_FOOTER}"
             )
             tasks.append(

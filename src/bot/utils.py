@@ -188,10 +188,8 @@ def get_settings_summary(langpack: BaseLangPack, user: User) -> str:
         return langpack.WORD_ENABLED_LOWER if enabled else langpack.WORD_DISABLED_LOWER
 
     lines = [f"{langpack.MSG_SETTING_NOTIFS} {on_off(user.notifs_enabled)}"]
-    if user.is_admin:
-        # Experimental: schedule change notifications are exposed to admins only
-        lines.append(f"{langpack.MSG_SETTING_SCHEDULE_NOTIFS} {on_off(user.schedule_notifs_enabled)}")
-    if user.notifs_enabled or (user.is_admin and user.schedule_notifs_enabled):
+    lines.append(f"{langpack.MSG_SETTING_SCHEDULE_NOTIFS} {on_off(user.schedule_notifs_enabled)}")
+    if user.notifs_enabled or user.schedule_notifs_enabled:
         # Night sound only matters when notifications are enabled
         lines.append(f"🌙 {langpack.MSG_NOTIF_NIGHT_SOUND}: {on_off(user.night_notif_sound_enabled)}")
     lines.append(f"{langpack.MSG_SETTING_LANGUAGE} {langpack.LANG_NAME} {langpack.MSG_LANGUAGE_FOLLOWS_TG}")

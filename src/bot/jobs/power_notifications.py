@@ -33,7 +33,7 @@ async def _send_status_notification(
     """
     to_text = "ON" if to_status else "OFF"
     to_emoji = "🟢" if to_status else "🔴"
-    changes_text = f"{langpack.NOTIF_ATTENTION}\n\n{to_emoji}  {langpack.WORD_POWER} {to_text}  {to_emoji}"
+    changes_text = f"{to_emoji}  {langpack.WORD_POWER} {to_text}  {to_emoji}"
     time_diff_text = ""
 
     diff_mins = time_diff // SECS_IN_MINUTE

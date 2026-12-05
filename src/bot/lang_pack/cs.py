@@ -49,8 +49,8 @@ class CSLangPack(BaseLangPack):
     MSG_TIME_SINCE_SHUTDOWN = "⏳ Čas od vypnutí"
     MSG_TIME_SINCE_POWER_ON = "⏳ Čas od zapnutí"
     MSG_CURRENT_SETTINGS = "⚙️ Vaše aktuální nastavení:"
-    MSG_SETTING_NOTIFS = "🔔 Oznámení:"
-    MSG_SETTING_SCHEDULE_NOTIFS = "📒 Oznámení o změně rozvrhu:"
+    MSG_SETTING_NOTIFS = "🔔 Oznámení o elektřině:"
+    MSG_SETTING_SCHEDULE_NOTIFS = "📒 Oznámení o rozvrhu:"
     MSG_SETTING_LANGUAGE = "🌐 Jazyk:"
     MSG_LANGUAGE_FOLLOWS_TG = "(odpovídá jazyku vaší aplikace Telegram)"
     MSG_RECONFIGURE_HINT = "Pro změnu stiskněte tlačítko níže 👇"
@@ -64,14 +64,11 @@ class CSLangPack(BaseLangPack):
     IMG_LEGEND_FIRST_HALF = "Prvních 30 min."
     IMG_LEGEND_SECOND_HALF = "Druhých 30 min."
 
-    NOTIF_ATTENTION = "📢️  *POZOR*  📢"
     NOTIF_POWER_TURN_ON_TIME = "⏳Elektřina byla zapnutá"
     NOTIF_POWER_TURN_OFF_TIME = "⏳Elektřina byla vypnutá"
     NOTIF_POWER_SURGE_WARN = "⚠️ Mohlo to být způsobeno přepětím v síti\\."
-    NOTIF_SCHEDULE_CHANGED = "DTEK aktualizoval dnešní rozvrh výpadků:"
-    NOTIF_FOOTER = (
-        "_Tuto zprávu jste dostali, protože jste v nastavení bota zapnuli oznámení\\. Můžete je kdykoli vypnout\\._"
-    )
+    NOTIF_SCHEDULE_CHANGED = "🔄 DTEK aktualizoval dnešní rozvrh"
+    NOTIF_FOOTER = "_Tuto zprávu jste dostali, protože máte oznámení zapnutá v nastavení bota\\._"
 
     WORD_MINUTES = "min"
     WORD_HOURS = "h"

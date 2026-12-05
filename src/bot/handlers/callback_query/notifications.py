@@ -9,8 +9,6 @@ from src.bot.lang_pack.base import BaseLangPack
 from src.bot.utils import (
     get_user_identity_from_query,
     get_user_from_db,
-    ask_night_sound,
-    finish_settings_flow,
 )
 from src.db.models import User
 from src.logger.main import logger
@@ -59,15 +57,8 @@ async def handle_notification_choice(update: Update, context: ContextTypes.DEFAU
         await session.commit()
         logger.bind(username=u_identity).info(f"User updated: notifs_enabled={notifs_enabled}")
 
-    if db_user.is_admin:
-        # Experimental: schedule change notifications are offered to admins only
-        await query.edit_message_text(
-            langpack.MSG_Q_ENABLE_SCHEDULE_NOTIFS,
-            reply_markup=get_schedule_notif_choice_keyboard(langpack),
-        )
-        logger.bind(username=u_identity).info("Waiting for schedule notifications preference from user...")
-    elif notifs_enabled:
-        await ask_night_sound(query, langpack)
-        logger.bind(username=u_identity).info("Waiting for night sound preference from user...")
-    else:
-        await finish_settings_flow(query, context, langpack, db_user, u_identity)
+    await query.edit_message_text(
+        langpack.MSG_Q_ENABLE_SCHEDULE_NOTIFS,
+        reply_markup=get_schedule_notif_choice_keyboard(langpack),
+    )
+    logger.bind(username=u_identity).info("Waiting for schedule notifications preference from user...")
