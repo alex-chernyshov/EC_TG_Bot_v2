@@ -18,7 +18,7 @@ class ENLangPack(BaseLangPack):
     MSG_NOTIFICATIONS_ON = "Great! Notifications are enabled. 🔔\n\nChoose how night notifications (22:00–08:00) should arrive.\nIn silent mode they still arrive, just without a sound:"
     MSG_PRESS_OPTION = "Press 1 or 2 👇"
     MSG_WELCOME_USER = "Welcome, {username}!"
-    MSG_Q_ENABLE_NOTIFS = "Would you like to enable notifications (the bot will automatically send messages to the chat when the power is turned on/off)?"
+    MSG_Q_ENABLE_NOTIFS = "Would you like to get notifications when the power goes on or off?"
     MSG_Q_ENABLE_SCHEDULE_NOTIFS = "Would you like to get notifications when DTEK updates the outage schedule?"
     MSG_GEN_NOT_REQUIRED = "⚡️ Power is ON ⚡️\n\nGenerator not required"
     MSG_GEN_ON = "🔋 *Generator is RUNNING* 🔋"
