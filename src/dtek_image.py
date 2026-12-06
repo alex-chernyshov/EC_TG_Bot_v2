@@ -8,11 +8,14 @@ from src.bot.lang_pack.base import BaseLangPack
 from src.dtek import OFF_HALVES, ParsedSchedule
 
 FONTS_DIR = Path(__file__).parent / "assets" / "fonts"
+WATERMARK_PATH = Path(__file__).parent / "assets" / "images" / "watermark.png"
 # Layout is in logical pixels, sized for portrait phone screens (720 px wide); SCALE keeps text sharp after
 # Telegram's compression.
 SCALE = 1.5
 WIDTH, PAD, HEAD_H, ROW_H, BLOCK_GAP = 720, 32, 40, 64, 20
 LEGEND_W, LEGEND_H, LEGEND_GAP = 40, 44, 14
+# Fits right of the longest title (ru) and above the table.
+WATERMARK_SIZE, WATERMARK_TOP, WATERMARK_OPACITY = 126, 16, 0.4
 
 BG, WHITE = "#F6F8FB", "#FFFFFF"
 TEXT, MUTED = "#1B1F24", "#6B7480"
@@ -55,6 +58,8 @@ def render_schedule(schedule: ParsedSchedule, langpack: BaseLangPack) -> bytes:
         fill=MUTED,
         anchor="lm",
     )
+    watermark = _watermark()
+    img.paste(watermark, (width - pad - watermark.width, _px(WATERMARK_TOP)), watermark)
 
     # Two tables (00-12 over 12-24), each on its own layer clipped to rounded corners.
     for block in range(2):
@@ -104,6 +109,16 @@ def _px(value: float) -> int:
 @cache
 def _font(size: int, weight: str = "Regular") -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(FONTS_DIR / f"NotoSans-{weight}.ttf", _px(size))
+
+
+@cache
+def _watermark() -> Image.Image:
+    """Watermark cropped to its visible pixels, scaled to fit a WATERMARK_SIZE square and faded to WATERMARK_OPACITY."""
+    img = Image.open(WATERMARK_PATH)
+    img = img.crop(img.getbbox())
+    img.thumbnail((_px(WATERMARK_SIZE), _px(WATERMARK_SIZE)), Image.LANCZOS)
+    img.putalpha(img.getchannel("A").point(lambda a: round(a * WATERMARK_OPACITY)))
+    return img
 
 
 @cache
