@@ -13,6 +13,7 @@ class CSLangPack(BaseLangPack):
     INLINE_BTN_YES = "Ano"
     INLINE_BTN_NO = "Ne"
     INLINE_BTN_RECONFIGURE = "✏️ Změnit nastavení"
+    INLINE_BTN_TOMORROW_SCHEDULE = "Rozvrh na zítřek ➡️"
 
     MSG_USE_KEYBOARD = "Použijte klávesnici níže pro interakci s botem 👇"
     MSG_NOTIFICATIONS_ON = "Skvělé! Oznámení jsou zapnutá. 🔔\n\nVyberte, jak mají chodit noční oznámení (22:00–08:00).\nV tichém režimu stále dorazí, jen bez zvuku:"
@@ -32,6 +33,7 @@ class CSLangPack(BaseLangPack):
     MSG_SCHEDULE_NO_OUTAGES = "Žádné výpadky nejsou naplánovány ✅"
     MSG_SCHEDULE_UPDATED = "Aktualizováno:"
     MSG_SCHEDULE_UNAVAILABLE = "⚠️ Rozvrh je momentálně nedostupný. Zkuste to prosím později."
+    MSG_SCHEDULE_BUTTON_EXPIRED = "Tento rozvrh je zastaralý. Stiskněte znovu „📒 Rozvrh DTEK 📒“."
     MSG_SCHEDULE_SOURCE = "Data jsou převzata z oficiálních stránek DTEK"
     MSG_POWER_IS_ON = "🟢 *Elektřina je ZAPNUTÁ\\!* 🟢"
     MSG_POWER_IS_OFF = "🔴 *Elektřina je VYPNUTÁ* 🔴"

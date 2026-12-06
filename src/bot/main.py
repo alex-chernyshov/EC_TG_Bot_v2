@@ -18,6 +18,7 @@ from telegram.ext import (
 
 from src.bot.handlers.callback_query.night_sound import handle_night_sound_choice
 from src.bot.handlers.callback_query.notifications import handle_notification_choice
+from src.bot.handlers.callback_query.schedule_day import handle_schedule_day
 from src.bot.handlers.callback_query.schedule_notifications import handle_schedule_notification_choice
 from src.bot.handlers.callback_query.settings_reconfigure import handle_settings_reconfigure
 from src.bot.handlers.command.msg_all import msg_all
@@ -108,6 +109,7 @@ def start_bot() -> None:
     app.add_handler(CallbackQueryHandler(handle_schedule_notification_choice, pattern="^schedule_notif_(yes|no)$"))
     app.add_handler(CallbackQueryHandler(handle_night_sound_choice, pattern="^night_sound_(yes|no)$"))
     app.add_handler(CallbackQueryHandler(handle_settings_reconfigure, pattern="^settings_reconfigure$"))
+    app.add_handler(CallbackQueryHandler(handle_schedule_day, pattern=r"^schedule_day:\d{4}-\d{2}-\d{2}$"))
 
     # Language-specific commands (mainly from keyboard)
     app.add_handler(

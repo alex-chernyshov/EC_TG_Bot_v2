@@ -13,6 +13,7 @@ class UKLangPack(BaseLangPack):
     INLINE_BTN_YES = "Так"
     INLINE_BTN_NO = "Ні"
     INLINE_BTN_RECONFIGURE = "✏️ Змінити налаштування"
+    INLINE_BTN_TOMORROW_SCHEDULE = "Графік на завтра ➡️"
 
     MSG_USE_KEYBOARD = "Використовуйте клавіатуру нижче для взаємодії з ботом 👇"
     MSG_NOTIFICATIONS_ON = "Чудово! Сповіщення увімкнено. 🔔\n\nОберіть, як надходитимуть нічні сповіщення (з 22:00 до 08:00).\nУ беззвучному режимі вони все одно надходитимуть, просто без звуку:"
@@ -32,6 +33,7 @@ class UKLangPack(BaseLangPack):
     MSG_SCHEDULE_NO_OUTAGES = "Відключень не заплановано ✅"
     MSG_SCHEDULE_UPDATED = "Оновлено:"
     MSG_SCHEDULE_UNAVAILABLE = "⚠️ Графік наразі недоступний. Будь ласка, спробуйте пізніше."
+    MSG_SCHEDULE_BUTTON_EXPIRED = "Цей графік застарів. Натисніть «📒 Графік ДТЕК 📒» ще раз."
     MSG_SCHEDULE_SOURCE = "Дані отримано з офіційного сайту ДТЕК"
     MSG_POWER_IS_ON = "🟢 *Світло Є\\!* 🟢"
     MSG_POWER_IS_OFF = "🔴 *Світла НЕМАЄ* 🔴"

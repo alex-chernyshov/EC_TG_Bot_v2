@@ -1,3 +1,5 @@
+from datetime import date
+
 from telegram import KeyboardButton, ReplyKeyboardMarkup, InlineKeyboardButton, InlineKeyboardMarkup
 
 from src.bot.lang_pack.base import BaseLangPack
@@ -63,4 +65,10 @@ def get_schedule_notif_choice_keyboard(langpack: BaseLangPack) -> InlineKeyboard
             InlineKeyboardButton(langpack.INLINE_BTN_NO, callback_data="schedule_notif_no"),
         ]
     ]
+    return InlineKeyboardMarkup(keyboard)
+
+
+def get_schedule_day_keyboard(langpack: BaseLangPack, day: date) -> InlineKeyboardMarkup:
+    """Get inline keyboard under a schedule answer that opens the next day's schedule."""
+    keyboard = [[InlineKeyboardButton(langpack.INLINE_BTN_TOMORROW_SCHEDULE, callback_data=f"schedule_day:{day}")]]
     return InlineKeyboardMarkup(keyboard)

@@ -13,6 +13,7 @@ class RULangPack(BaseLangPack):
     INLINE_BTN_YES = "Да"
     INLINE_BTN_NO = "Нет"
     INLINE_BTN_RECONFIGURE = "✏️ Изменить настройки"
+    INLINE_BTN_TOMORROW_SCHEDULE = "График на завтра ➡️"
 
     MSG_USE_KEYBOARD = "Используйте клавиатуру ниже для взаимодействия с ботом 👇"
     MSG_NOTIFICATIONS_ON = "Отлично! Уведомления включены. 🔔\n\nВыберите, как будут приходить ночные уведомления (с 22:00 до 08:00).\nВ беззвучном режиме они всё равно придут, просто без звука:"
@@ -32,6 +33,7 @@ class RULangPack(BaseLangPack):
     MSG_SCHEDULE_NO_OUTAGES = "Отключений не запланировано ✅"
     MSG_SCHEDULE_UPDATED = "Обновлено:"
     MSG_SCHEDULE_UNAVAILABLE = "⚠️ График пока недоступен. Пожалуйста, попробуйте позже."
+    MSG_SCHEDULE_BUTTON_EXPIRED = "Этот график устарел. Нажмите «📒 График ДТЭК 📒» ещё раз."
     MSG_SCHEDULE_SOURCE = "Данные получены с официального сайта ДТЭК"
     MSG_POWER_IS_ON = "🟢 *Электричество ЕСТЬ\\!* 🟢"
     MSG_POWER_IS_OFF = "🔴 *Электричества НЕТ* 🔴"

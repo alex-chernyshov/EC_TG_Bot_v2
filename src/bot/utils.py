@@ -280,7 +280,7 @@ def registered_only(handler: Callable):
                 u_identity = get_user_identity_from_update(update)
                 logger.bind(username=u_identity).warning("User not found in DB - redirecting to /start")
                 langpack = context.application.bot_data["languages"].from_langcode(user.language_code)
-                await update.message.reply_text(langpack.MSG_USER_NOT_FOUND)
+                await update.effective_message.reply_text(langpack.MSG_USER_NOT_FOUND)
                 return
         await handler(update, context)
 

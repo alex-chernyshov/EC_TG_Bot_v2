@@ -13,6 +13,7 @@ class ENLangPack(BaseLangPack):
     INLINE_BTN_YES = "Yes"
     INLINE_BTN_NO = "No"
     INLINE_BTN_RECONFIGURE = "✏️ Change settings"
+    INLINE_BTN_TOMORROW_SCHEDULE = "Tomorrow's schedule ➡️"
 
     MSG_USE_KEYBOARD = "Use the keyboard below to interact with the bot 👇"
     MSG_NOTIFICATIONS_ON = "Great! Notifications are enabled. 🔔\n\nChoose how night notifications (22:00–08:00) should arrive.\nIn silent mode they still arrive, just without a sound:"
@@ -32,6 +33,7 @@ class ENLangPack(BaseLangPack):
     MSG_SCHEDULE_NO_OUTAGES = "No outages scheduled ✅"
     MSG_SCHEDULE_UPDATED = "Updated:"
     MSG_SCHEDULE_UNAVAILABLE = "⚠️ Schedule is currently unavailable. Please try again later."
+    MSG_SCHEDULE_BUTTON_EXPIRED = 'This schedule is outdated. Press "📒 DTEK Schedule 📒" again.'
     MSG_SCHEDULE_SOURCE = "Data is fetched from the official DTEK website"
     MSG_POWER_IS_ON = "🟢 *Power is ON\\!* 🟢"
     MSG_POWER_IS_OFF = "🔴 *Power is OFF* 🔴"
