@@ -64,7 +64,7 @@ class ENLangPack(BaseLangPack):
     NOTIF_POWER_TURN_OFF_TIME = "⏳Power was off for"
     NOTIF_POWER_SURGE_WARN = "⚠️ It could be caused by a power surge\\."
     NOTIF_SCHEDULE_CHANGED = "🔄 DTEK updated today's schedule"
-    NOTIF_FOOTER = "_You received this message because notifications are on in bot settings\\._"
+    NOTIF_FOOTER = "_You received this message because you enabled the relevant notifications in the bot's settings\\._"
 
     WORD_MINUTES = "min"
     WORD_HOURS = "h"

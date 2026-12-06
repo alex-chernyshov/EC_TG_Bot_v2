@@ -64,7 +64,7 @@ class UKLangPack(BaseLangPack):
     NOTIF_POWER_TURN_OFF_TIME = "⏳Світла не було"
     NOTIF_POWER_SURGE_WARN = "⚠️ Можливо, причиною став стрибок напруги в електромережі\\."
     NOTIF_SCHEDULE_CHANGED = "🔄 ДТЕК оновив графік на сьогодні"
-    NOTIF_FOOTER = "_Ви отримали це повідомлення, бо сповіщення увімкнено в налаштуваннях бота\\._"
+    NOTIF_FOOTER = "_Ви отримали це повідомлення, бо увімкнули відповідні сповіщення в налаштуваннях бота\\._"
 
     WORD_MINUTES = "хв"
     WORD_HOURS = "г"
