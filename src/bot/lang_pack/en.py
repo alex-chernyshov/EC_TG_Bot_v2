@@ -74,8 +74,6 @@ class ENLangPack(BaseLangPack):
     WORD_AND = "and"
     WORD_USER = "User"
     WORD_POWER = "Power is"
-    WORD_ENABLED_LOWER = "enabled"
-    WORD_DISABLED_LOWER = "disabled"
     LANG_NAME = "english"
     LANG_CODE = "en"
 

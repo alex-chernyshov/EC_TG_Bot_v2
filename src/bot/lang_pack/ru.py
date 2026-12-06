@@ -76,8 +76,6 @@ class RULangPack(BaseLangPack):
     WORD_AND = "и"
     WORD_USER = "Пользователь"
     WORD_POWER = "Электричество"
-    WORD_ENABLED_LOWER = "включено"
-    WORD_DISABLED_LOWER = "выключено"
     LANG_NAME = "русский"
     LANG_CODE = "ru"
 

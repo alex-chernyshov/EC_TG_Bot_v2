@@ -72,8 +72,6 @@ class BaseLangPack:
     WORD_AND = "{{WORD_AND}}"
     WORD_USER = "{{WORD_USER}}"
     WORD_POWER = "{{WORD_ELECTRICITY}}"
-    WORD_ENABLED_LOWER = "{{WORD_ENABLED_LOWER}}"
-    WORD_DISABLED_LOWER = "{{WORD_DISABLED_LOWER}}"
     LANG_NAME = "{{LANG_NAME}}"
     LANG_CODE = "{{LANG_CODE}}"  # key of the pre-rendered schedule images
 

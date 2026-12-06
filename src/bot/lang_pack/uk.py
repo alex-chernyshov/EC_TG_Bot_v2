@@ -74,8 +74,6 @@ class UKLangPack(BaseLangPack):
     WORD_AND = "і"
     WORD_USER = "Користувач"
     WORD_POWER = "Світло"
-    WORD_ENABLED_LOWER = "увімкнено"
-    WORD_DISABLED_LOWER = "вимкнено"
     LANG_NAME = "українська"
     LANG_CODE = "uk"
 

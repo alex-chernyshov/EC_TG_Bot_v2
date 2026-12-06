@@ -185,7 +185,7 @@ def get_settings_summary(langpack: BaseLangPack, user: User) -> str:
     """One line per setting, shared by Settings display and reconfiguration completion."""
 
     def on_off(enabled: bool) -> str:
-        return langpack.WORD_ENABLED_LOWER if enabled else langpack.WORD_DISABLED_LOWER
+        return "✅" if enabled else "❌"
 
     lines = [f"{langpack.MSG_SETTING_NOTIFS} {on_off(user.notifs_enabled)}"]
     lines.append(f"{langpack.MSG_SETTING_SCHEDULE_NOTIFS} {on_off(user.schedule_notifs_enabled)}")

@@ -74,8 +74,6 @@ class CSLangPack(BaseLangPack):
     WORD_AND = "a"
     WORD_USER = "Uživatel"
     WORD_POWER = "Elektřina je"
-    WORD_ENABLED_LOWER = "zapnuto"
-    WORD_DISABLED_LOWER = "vypnuto"
     LANG_NAME = "čeština"
     LANG_CODE = "cs"
 
