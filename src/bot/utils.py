@@ -191,7 +191,7 @@ def get_settings_summary(langpack: BaseLangPack, user: User) -> str:
     lines.append(f"{langpack.MSG_SETTING_SCHEDULE_NOTIFS} {on_off(user.schedule_notifs_enabled)}")
     if user.notifs_enabled or user.schedule_notifs_enabled:
         # Night sound only matters when notifications are enabled
-        lines.append(f"🌙 {langpack.MSG_NOTIF_NIGHT_SOUND}: {on_off(user.night_notif_sound_enabled)}")
+        lines.append(f"🌙 {langpack.MSG_NOTIF_NIGHT_SOUND}: {'🔊' if user.night_notif_sound_enabled else '🔇'}")
     lines.append(f"{langpack.MSG_SETTING_LANGUAGE} {langpack.LANG_NAME} {langpack.MSG_LANGUAGE_FOLLOWS_TG}")
     return "\n".join(lines)
 
