@@ -17,3 +17,5 @@ class DtekSchedule(Base):
     site_updated = Column(String, nullable=False)  # DTEK's own "last updated" text, shown to users
 
     date_fetched = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    # When subscribers were told this day's schedule was published (the day before); set once, before sending.
+    tomorrow_notified_at = Column(DateTime(timezone=True), nullable=True)

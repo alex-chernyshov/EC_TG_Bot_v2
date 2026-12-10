@@ -68,6 +68,7 @@ class RULangPack(BaseLangPack):
     NOTIF_POWER_TURN_OFF_TIME = "⏳Света не было"
     NOTIF_POWER_SURGE_WARN = "⚠️ Возможно, причиной стал скачок напряжения в электросети\\."
     NOTIF_SCHEDULE_CHANGED = "🔄 ДТЭК обновил график на сегодня"
+    NOTIF_SCHEDULE_TOMORROW_PUBLISHED = "📫 ДТЭК опубликовал график на завтра"
     NOTIF_FOOTER = "_Вы получили это сообщение, потому что включили соответствующие уведомления в настройках бота\\._"
 
     WORD_MINUTES = "мин"

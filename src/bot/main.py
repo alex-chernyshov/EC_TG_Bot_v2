@@ -29,7 +29,10 @@ from src.bot.handlers.message.power_status import handle_power_status
 from src.bot.handlers.message.report_error import handle_report_error
 from src.bot.handlers.message.settings import handle_settings
 from src.bot.jobs.power_notifications import check_and_send_notifications
-from src.bot.jobs.schedule_notifications import check_and_send_schedule_notifications
+from src.bot.jobs.schedule_notifications import (
+    check_and_send_schedule_notifications,
+    check_and_send_tomorrow_schedule_notification,
+)
 
 from src.bot.lang_pack.container import LangContainer
 from src.bot.utils import build_button_pattern
@@ -156,6 +159,8 @@ def start_bot() -> None:
     logger.info(f"Notification polling task scheduled every {interval:.1f}s secs...")
     app.job_queue.run_repeating(check_and_send_schedule_notifications, interval=interval, first=1)
     logger.info(f"Schedule notification polling task scheduled every {interval:.1f}s secs...")
+    app.job_queue.run_repeating(check_and_send_tomorrow_schedule_notification, interval=interval, first=1)
+    logger.info(f"Tomorrow schedule notification polling task scheduled every {interval:.1f}s secs...")
 
     logger.info("Bot started and ready to receive messages - starting polling...")
     app.run_polling()

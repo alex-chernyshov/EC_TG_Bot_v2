@@ -66,6 +66,7 @@ class CSLangPack(BaseLangPack):
     NOTIF_POWER_TURN_OFF_TIME = "⏳Elektřina byla vypnutá"
     NOTIF_POWER_SURGE_WARN = "⚠️ Mohlo to být způsobeno přepětím v síti\\."
     NOTIF_SCHEDULE_CHANGED = "🔄 DTEK aktualizoval dnešní rozvrh"
+    NOTIF_SCHEDULE_TOMORROW_PUBLISHED = "📫 DTEK zveřejnil rozvrh na zítřek"
     NOTIF_FOOTER = "_Tuto zprávu jste dostali, protože jste v nastavení bota zapnuli příslušná oznámení\\._"
 
     WORD_MINUTES = "min"

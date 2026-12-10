@@ -8,7 +8,7 @@ from typing import Callable
 from aiolimiter import AsyncLimiter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
-from telegram import Update
+from telegram import InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes, Application
 from telegram.error import TimedOut, NetworkError
@@ -95,6 +95,7 @@ async def send_message_with_retry(
     message_text: str,
     disable_sound: bool,
     markdown: bool = True,
+    reply_markup: InlineKeyboardMarkup | None = None,
 ) -> None:
     """Internal function to send message with retry logic.
 
@@ -112,6 +113,7 @@ async def send_message_with_retry(
                 text=message_text,
                 parse_mode=parse_mode,
                 disable_notification=disable_sound,
+                reply_markup=reply_markup,
             )
 
 
