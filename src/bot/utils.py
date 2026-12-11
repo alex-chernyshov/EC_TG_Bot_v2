@@ -215,6 +215,7 @@ def format_generator_schedule(langpack: BaseLangPack, segments: list[Segment]) -
             power_expected_shown = True
         lines.append(f"{s.start:%H:%M} \\- {s.end:%H:%M}  {labels[s.kind]}")
     lines.append(f"00:00 \\- {curfew_end(segments[-1].end):%H:%M}  {langpack.GEN_SCHEDULE_NIGHT}")
+    lines += ["", langpack.MSG_GEN_SCHEDULE_EXPERIMENT]
     return "\n".join(lines)
 
 

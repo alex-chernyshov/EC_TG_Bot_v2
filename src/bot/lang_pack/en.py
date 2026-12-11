@@ -29,6 +29,7 @@ class ENLangPack(BaseLangPack):
     GEN_SCHEDULE_WORK = "🟢 work"
     GEN_SCHEDULE_PAUSE = "🔻 break"
     GEN_SCHEDULE_NIGHT = "🌙 night, generator off"
+    MSG_GEN_SCHEDULE_EXPERIMENT = "⚠️ _This schedule is an experiment, the actual generator work may differ\\._"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Information is currently unavailable. Please try again later."
     MSG_SCHEDULE_TITLE = "📒 Outages for"
     MSG_SCHEDULE_NO_OUTAGES = "No outages scheduled ✅"

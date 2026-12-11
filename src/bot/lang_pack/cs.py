@@ -29,6 +29,7 @@ class CSLangPack(BaseLangPack):
     GEN_SCHEDULE_WORK = "🟢 provoz"
     GEN_SCHEDULE_PAUSE = "🔻 přestávka"
     GEN_SCHEDULE_NIGHT = "🌙 noc, generátor vypnutý"
+    MSG_GEN_SCHEDULE_EXPERIMENT = "⚠️ _Tento rozvrh je experiment, skutečný provoz generátoru se může lišit\\._"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Informace jsou momentálně nedostupné. Zkuste to prosím později."
     MSG_SCHEDULE_TITLE = "📒 Výpadky na"
     MSG_SCHEDULE_NO_OUTAGES = "Žádné výpadky nejsou naplánovány ✅"
