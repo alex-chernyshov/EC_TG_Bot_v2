@@ -12,11 +12,16 @@ from src.db.models import Status, Heartbeat
 from src.enums import Label
 from src.logger.main import logger
 from src.scheduler.dtek_job import add_dtek_job
+from src.scheduler.generator_job import add_generator_job, on_power_off
 from src.utils import get_database_url
 
 LAST_SEEN_TIMESTAMP = None
 WAIT_TILL_MAKE_DECISION = 5
 STARTED_AT = time.monotonic()
+
+
+def gen_schedule_enabled() -> bool:
+    return os.getenv("GEN_SCHEDULE_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 async def get_heartbeat(session: AsyncSession, label: str) -> Heartbeat | None:
@@ -82,6 +87,8 @@ async def poll_once(session_factory: async_sessionmaker[AsyncSession], interval:
                 from_v = "offline" if power_value else "online"
                 to_v = "online" if power_value else "offline"
                 logger.info(f"{label} device status changed: {from_v} -> {to_v}")
+                if label == Label.power and not power_value and gen_schedule_enabled():
+                    await on_power_off(session)
 
 
 async def heartbeat_job(session_factory: async_sessionmaker[AsyncSession], interval: int) -> None:
@@ -97,7 +104,7 @@ async def run_scheduler() -> None:
     engine = create_async_engine(
         get_database_url(),
         pool_pre_ping=True,
-        pool_size=2,  # heartbeat job + DTEK refresh job
+        pool_size=3,  # heartbeat job + DTEK refresh job + generator schedule rebuild
         max_overflow=0,
     )
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -118,6 +125,10 @@ async def run_scheduler() -> None:
         add_dtek_job(scheduler, session_factory)
     else:
         logger.info("DTEK_PARSE_ENABLED is not set, DTEK schedule refresh is off")
+    if gen_schedule_enabled():
+        add_generator_job(scheduler, session_factory)
+    else:
+        logger.info("GEN_SCHEDULE_ENABLED is not set, generator schedules are off")
 
     scheduler.start()
     logger.info(f"Started polling every {interval_s:.1f}s")

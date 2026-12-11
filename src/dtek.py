@@ -1,5 +1,5 @@
 import asyncio
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from typing import NamedTuple
 
 import httpx
@@ -160,6 +160,22 @@ def outage_intervals(hours: dict[str, str]) -> list[tuple[str, str]]:
             intervals.append((_fmt(start), _fmt(i)))
             start = None
     return intervals
+
+
+def outage_windows(hours_by_day: dict[date, dict[str, str]]) -> list[tuple[datetime, datetime]]:
+    """Merge outage slots of several days into Kyiv-time windows; back-to-back days join, so a window can cross 00:00."""
+    windows = []
+    for day in sorted(hours_by_day):
+        midnight = datetime.combine(day, time(), KYIV_TZ)
+        for i, off in enumerate(off_slots(hours_by_day[day])):
+            if not off:
+                continue
+            start = midnight + timedelta(minutes=30 * i)
+            if windows and windows[-1][1] == start:
+                windows[-1] = (windows[-1][0], start + timedelta(minutes=30))
+            else:
+                windows.append((start, start + timedelta(minutes=30)))
+    return windows
 
 
 def _fmt(slot: int) -> str:
