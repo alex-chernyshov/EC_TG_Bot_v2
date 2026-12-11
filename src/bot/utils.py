@@ -1,7 +1,7 @@
 import asyncio
 import time
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import datetime
 import re
 from typing import Callable
 
@@ -14,17 +14,12 @@ from telegram.ext import ContextTypes, Application
 from telegram.error import TimedOut, NetworkError
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception, before_sleep_log
 
-from src.bot.constants import (
-    NIGHT_START_HOUR,
-    NIGHT_END_HOUR,
-    KYIV_TZ,
-    GEN_WORKTIME_SCHEDULE_WEEKDAY,
-    GEN_WORKTIME_SCHEDULE_WEEKEND,
-)
+from src.bot.constants import NIGHT_START_HOUR, NIGHT_END_HOUR, KYIV_TZ
 from src.bot.keyboards import get_main_keyboard, get_night_sound_choice_keyboard, get_night_sound_options_text
 from src.bot.lang_pack.base import BaseLangPack
 from src.db.models import DtekSchedule, User
 from src.dtek import outage_intervals
+from src.generator_schedule import Segment, SegmentKind, curfew_end
 from src.logger.main import logger
 
 
@@ -144,36 +139,6 @@ def get_user_identity_from_query(query) -> str:
     return f"{username}({user_id})"
 
 
-def _get_gen_schedule_for_date(current_time: datetime) -> list[tuple[int, int, bool]]:
-    is_weekend = current_time.weekday() >= 5
-    return GEN_WORKTIME_SCHEDULE_WEEKEND if is_weekend else GEN_WORKTIME_SCHEDULE_WEEKDAY
-
-
-def get_generator_schedule_status(current_time: datetime) -> bool:
-    current_minutes = current_time.hour * 60 + current_time.minute
-    schedule = _get_gen_schedule_for_date(current_time)
-
-    for start_time, end_time, is_on in schedule:
-        if start_time <= current_minutes < end_time:
-            return is_on
-
-    # Safety fallback (should never happen)
-    return False
-
-
-def get_generator_time_to_next_switch(current_time: datetime) -> timedelta:
-    current_minutes = current_time.hour * 60 + current_time.minute
-    schedule = _get_gen_schedule_for_date(current_time)
-
-    for start_time, end_time, _ in schedule:
-        if start_time <= current_minutes < end_time:
-            minutes_left = end_time - current_minutes
-            return timedelta(minutes=minutes_left)
-
-    # Safety fallback (should never happen)
-    return timedelta(0)
-
-
 async def get_user_from_db(session_factory: async_sessionmaker, user_id: int) -> User | None:
     """Get user from database by ID."""
     if session_factory is None:
@@ -232,6 +197,24 @@ def format_schedule(langpack: BaseLangPack, schedule: DtekSchedule) -> str:
     else:
         lines.append(langpack.MSG_SCHEDULE_NO_OUTAGES)
     lines += ["", f"{langpack.MSG_SCHEDULE_UPDATED} {schedule.site_updated}"]
+    return "\n".join(lines)
+
+
+def format_generator_schedule(langpack: BaseLangPack, segments: list[Segment]) -> str:
+    """MarkdownV2 generator schedule until 00:00, then the night curfew; the ⚡ line precedes the conditional part."""
+    labels = {
+        SegmentKind.work: langpack.GEN_SCHEDULE_WORK,
+        SegmentKind.pause: langpack.GEN_SCHEDULE_PAUSE,
+        SegmentKind.night: langpack.GEN_SCHEDULE_NIGHT,
+    }
+    lines = [langpack.MSG_GEN_SCHEDULE_TITLE]
+    power_expected_shown = False
+    for s in segments:
+        if s.conditional and not power_expected_shown:
+            lines.append(langpack.MSG_GEN_SCHEDULE_POWER_EXPECTED.format(time=f"{s.start:%H:%M}"))
+            power_expected_shown = True
+        lines.append(f"{s.start:%H:%M} \\- {s.end:%H:%M}  {labels[s.kind]}")
+    lines.append(f"00:00 \\- {curfew_end(segments[-1].end):%H:%M}  {langpack.GEN_SCHEDULE_NIGHT}")
     return "\n".join(lines)
 
 
