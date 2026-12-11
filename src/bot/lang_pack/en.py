@@ -27,7 +27,7 @@ class ENLangPack(BaseLangPack):
     MSG_GEN_SCHEDULE_TITLE = "📋 Generator schedule:"
     MSG_GEN_SCHEDULE_POWER_EXPECTED = "⚡ {time} power expected back \\(DTEK\\)\\. If it isn't:"
     GEN_SCHEDULE_WORK = "🟢 work"
-    GEN_SCHEDULE_PAUSE = "⏸ pause"
+    GEN_SCHEDULE_PAUSE = "🔻 break"
     GEN_SCHEDULE_NIGHT = "🌙 night, generator off"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Information is currently unavailable. Please try again later."
     MSG_SCHEDULE_TITLE = "📒 Outages for"

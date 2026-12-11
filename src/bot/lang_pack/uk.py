@@ -27,7 +27,7 @@ class UKLangPack(BaseLangPack):
     MSG_GEN_SCHEDULE_TITLE = "📋 Графік роботи генератора:"
     MSG_GEN_SCHEDULE_POWER_EXPECTED = "⚡ {time} очікується світло \\(ДТЕК\\)\\. Якщо його не буде:"
     GEN_SCHEDULE_WORK = "🟢 робота"
-    GEN_SCHEDULE_PAUSE = "⏸ пауза"
+    GEN_SCHEDULE_PAUSE = "🔻 перерва"
     GEN_SCHEDULE_NIGHT = "🌙 ніч, генератор вимкнено"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Інформація наразі недоступна. Будь ласка, спробуйте пізніше."
     MSG_SCHEDULE_TITLE = "📒 Відключення на"

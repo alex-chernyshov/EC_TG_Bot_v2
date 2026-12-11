@@ -27,7 +27,7 @@ class RULangPack(BaseLangPack):
     MSG_GEN_SCHEDULE_TITLE = "📋 График работы генератора:"
     MSG_GEN_SCHEDULE_POWER_EXPECTED = "⚡ {time} ожидается свет \\(ДТЭК\\)\\. Если его не будет:"
     GEN_SCHEDULE_WORK = "🟢 работа"
-    GEN_SCHEDULE_PAUSE = "⏸ пауза"
+    GEN_SCHEDULE_PAUSE = "🔻 перерыв"
     GEN_SCHEDULE_NIGHT = "🌙 ночь, генератор выключен"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Информация пока недоступна. Пожалуйста, попробуйте позже."
     MSG_SCHEDULE_TITLE = "📒 Отключения на"
