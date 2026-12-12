@@ -14,13 +14,13 @@ from src.bot.constants import KYIV_TZ
 
 RUN_MAX = timedelta(hours=4)
 RUN_EXT_MAX = timedelta(hours=4, minutes=30)  # only to reach DTEK's expected power-on or 00:00
-REST_PREF = timedelta(hours=1)
-REST_MIN = timedelta(minutes=45)
+RUN_MIN = timedelta(hours=3)  # a run is never cut shorter than this to fit the evening
+LAST_RUN_MIN = timedelta(hours=1)  # the run before the night curfew, after a pause
+PAUSE = timedelta(hours=1)  # every pause the schedule declares
+REST_MIN = timedelta(minutes=45)  # this much rest (e.g. power back for a while) counts as a full rest
 SHORT_RUN = timedelta(minutes=45)  # a previous run this short is continued instead of rested after
-SHORT_PAUSE = timedelta(minutes=30)  # allowed when the next run then reaches the ⚡ time or 00:00
 BLIP_GAP = timedelta(minutes=5)  # a power-on this short is no stop at all: the run just continues
 GRID = timedelta(minutes=30)
-EVENING_RUN_START = timedelta(hours=20)  # the best evening slot is 20:00-00:00
 MIN_GEN_RUN = timedelta(minutes=2)  # shorter GENERATOR ON periods are the grid/generator switch-over flicker
 
 
@@ -77,81 +77,60 @@ def build_schedule(
     if t < curfew_end(t):
         head.append(Segment(t, curfew_end(t), SegmentKind.night))
         t = curfew_end(t)
-    elif last_gen_stop is not None and t - last_gen_stop < REST_PREF:
+    elif last_gen_stop is not None and t - last_gen_stop < REST_MIN:
         blip = t - last_gen_stop <= BLIP_GAP and floor_grid(t + RUN_MAX - prev_run) > t
         if prev_run <= SHORT_RUN or blip:
             carried = prev_run  # short run or a power blip: just continue that run
         else:
-            # Real stops are a few minutes past the grid (12:02), so "+1h rounded up" would rest ~1.5h
+            # Rest up to ~1h: last stop + 1h rounded to the nearest :00/:30, i.e. the first :00/:30 >= 45 min later
             restart = ceil_grid(last_gen_stop + REST_MIN)
             if restart > t:
                 head.append(Segment(t, min(restart, midnight), SegmentKind.pause))
                 t = restart
 
-    segments = head + _runs(t, midnight, expected_power_on, carried)
-    if _bad_ending(segments):
-        segments = _split_evening(segments, expected_power_on, midnight, t, carried)
-    return _split_at(segments, expected_power_on)
+    return _split_at(head + _runs(t, midnight, expected_power_on, carried), expected_power_on)
 
 
 def _runs(t: datetime, midnight: datetime, expected: datetime | None, carried: timedelta) -> list[Segment]:
-    """Greedy: 4h work / 1h pause from t until 00:00, with the short-pause and extension exceptions."""
-    segments = []
-    evening = midnight - timedelta(days=1) + EVENING_RUN_START
+    """4h work / 1h pause from t until 00:00. What doesn't fit goes into a shorter last run before the curfew."""
+    first_carried = carried
+    runs = []
     while t < midnight:
+        if midnight - t + carried <= RUN_EXT_MAX:
+            runs.append([t, midnight])  # a pause right before the night curfew is useless: work until 00:00
+            break
         run_end = floor_grid(t + RUN_MAX - carried)
         if expected is not None and run_end < expected <= t + RUN_EXT_MAX - carried:
             run_end = expected  # finish the outage instead of pausing right before power is back
-        if run_end < midnight <= run_end + REST_PREF and midnight - t + carried <= RUN_EXT_MAX:
-            run_end = midnight  # a pause right before the night curfew is useless: work until 00:00
-        run_end = min(run_end, midnight)
-        segments.append(Segment(t, run_end, SegmentKind.work))
-        t = run_end
+        runs.append([t, run_end])
+        t = run_end + PAUSE
         carried = timedelta(0)
-        if t >= midnight:
-            break
-        pause = REST_PREF
-        if expected is not None and t < expected < midnight and SHORT_PAUSE < expected - t < 2 * REST_PREF:
-            pause = SHORT_PAUSE  # a 1h pause would leave < 1h of work before power is expected back
-        if evening - REST_PREF < t <= evening - SHORT_PAUSE:
-            pause = evening - t  # a short pause buys the full 20:00-00:00 evening
-        pause_end = min(t + pause, midnight)
-        segments.append(Segment(t, pause_end, SegmentKind.pause))
-        t = pause_end
+
+    # The last run after a pause is at least 1h: end the run before it earlier, but not below 3h.
+    # 13:30-17:30, 18:30-22:30, 23:30-00:00 becomes 13:30-17:30, 18:30-22:00, 23:00-00:00.
+    if len(runs) >= 2 or (runs and runs[-1][1] < midnight):
+        last = runs[-1] if runs[-1][1] == midnight else None
+        before = runs[-2] if last else runs[-1]
+        if last is None or last[1] - last[0] < LAST_RUN_MIN:
+            new_end = midnight - LAST_RUN_MIN - PAUSE
+            ran = new_end - before[0] + (first_carried if before is runs[0] else timedelta(0))
+            if before[0] < new_end < before[1] and ran >= RUN_MIN:
+                before[1] = new_end
+                if last:
+                    last[0] = new_end + PAUSE
+                else:
+                    runs.append([new_end + PAUSE, midnight])
+            elif last:
+                runs.pop()  # no room for a 1h last run: the generator stays off until the curfew
+
+    segments = []
+    for start, end in runs:
+        if segments:
+            segments.append(Segment(segments[-1].end, start, SegmentKind.pause))
+        segments.append(Segment(start, end, SegmentKind.work))
+    if segments and segments[-1].end < midnight:
+        segments.append(Segment(segments[-1].end, midnight, SegmentKind.pause))  # no room for another run
     return segments
-
-
-def _split_evening(
-    segments: list[Segment],
-    expected: datetime | None,
-    midnight: datetime,
-    first_start: datetime,
-    carried: timedelta,
-) -> list[Segment]:
-    """Re-plan the last run until 00:00 as two runs with a 30-min pause in the middle (no pause before the curfew)."""
-    i = max(i for i, s in enumerate(segments) if s.kind == SegmentKind.work and s.end - s.start >= timedelta(hours=1))
-    start = segments[i].start
-    middle = floor_grid(start + (midnight - start - SHORT_PAUSE) / 2 + GRID / 2)  # rounded to the nearest :00/:30
-    if expected is not None and start < expected < midnight:
-        middle = max(middle, expected)  # the plan until the ⚡ time stays as it is
-    limit = RUN_MAX - (carried if start == first_start else timedelta(0))
-    if not (start < middle and middle - start <= limit and midnight - middle - SHORT_PAUSE <= RUN_EXT_MAX):
-        return segments
-    return segments[:i] + [
-        Segment(start, middle, SegmentKind.work),
-        Segment(middle, middle + SHORT_PAUSE, SegmentKind.pause),
-        Segment(middle + SHORT_PAUSE, midnight, SegmentKind.work),
-    ]
-
-
-def _bad_ending(segments: list[Segment]) -> bool:
-    """Ends with a pause, or with a < 1h run right after a pause."""
-    if not segments or segments[-1].kind == SegmentKind.night:
-        return False
-    last = segments[-1]
-    if last.kind == SegmentKind.pause:
-        return True
-    return last.end - last.start < timedelta(hours=1) and len(segments) > 1 and segments[-2].kind == SegmentKind.pause
 
 
 def _split_at(segments: list[Segment], expected: datetime | None) -> list[Segment]:
@@ -197,6 +176,18 @@ def validate(
         if s.kind == SegmentKind.work and s.start < curfew_end(s.start):
             errors.append(f"works during night curfew at {s.start:%H:%M}")
 
+    # Every declared pause is 1h, except the first one (finishing the rest after a power-on) and an idle end
+    pauses = [s for s in segments if s.kind == SegmentKind.pause]
+    merged: list[list[datetime]] = []
+    for s in pauses:  # a pause may be split at the expected power-on for display
+        if merged and merged[-1][1] == s.start:
+            merged[-1][1] = s.end
+        else:
+            merged.append([s.start, s.end])
+    for start, end in merged:
+        if start != outage_start and end != horizon and end - start != PAUSE:
+            errors.append(f"pause {start:%H:%M}-{end:%H:%M} is not 1h")
+
     # Merge adjacent work segments into runs (a run may be split at the expected power-on for display)
     runs: list[list[datetime]] = []
     for s in segments:
@@ -207,23 +198,25 @@ def validate(
         else:
             runs.append([s.start, s.end])
 
-    # A rest < 45 min is OK as a continuation (after a short run or a power blip: runtimes add up),
-    # or as a 30-min pause when the next run reaches the ⚡ time or 00:00 (then it's a fresh run)
+    # A rest < 45 min is OK only as a continuation (after a short run or a power blip: runtimes add up)
     prev_stop, accumulated = last_gen_stop, prev_run
-    for start, end in runs:
+    for i, (start, end) in enumerate(runs):
         rest = None if prev_stop is None else start - prev_stop
         total = end - start
-        if rest is not None and rest < REST_MIN and (rest <= BLIP_GAP or accumulated <= SHORT_RUN):
-            total += accumulated
-        elif rest is not None and rest < REST_MIN:
-            reaches = end == horizon or (expected is not None and start < expected <= end)
-            if rest < SHORT_PAUSE or not reaches:
+        if rest is not None and rest < REST_MIN:
+            if rest <= BLIP_GAP or accumulated <= SHORT_RUN:
+                total += accumulated
+            else:
                 errors.append(f"rest before {start:%H:%M} is only {int(rest.total_seconds() // 60)} min")
         label = f"run {start:%H:%M}-{end:%H:%M}"
         if total > RUN_EXT_MAX:
             errors.append(f"{label} longer than 4h30")
         elif total > RUN_MAX and end not in (expected, horizon):
             errors.append(f"{label} longer than 4h and doesn't end at expected power-on or 00:00")
+        if end != horizon and end != expected and total < RUN_MIN:
+            errors.append(f"{label} is stopped for a pause after less than 3h")
+        if end == horizon and i > 0 and total < LAST_RUN_MIN:
+            errors.append(f"last {label} after a pause is shorter than 1h")
         prev_stop, accumulated = end, total
     return errors
 
@@ -295,14 +288,14 @@ def last_run(runs: list[tuple[datetime, datetime]]) -> tuple[datetime | None, ti
     """(last_gen_stop, prev_run): when the latest run ended and how long it ran, with continued pieces summed.
 
     A piece continues the previous one the same way build_schedule continues a run: after a power blip, or when
-    the run so far is short and the generator rested less than 1h.
+    the run so far is short and the generator rested less than 45 min.
     """
     if not runs:
         return None, timedelta(0)
     total = runs[0][1] - runs[0][0]
     for (_, prev_end), (start, end) in zip(runs, runs[1:]):
         gap = start - prev_end
-        continued = gap < REST_PREF and (gap <= BLIP_GAP or total <= SHORT_RUN)
+        continued = gap < REST_MIN and (gap <= BLIP_GAP or total <= SHORT_RUN)
         total = (total if continued else timedelta(0)) + (end - start)
     return runs[-1][1], total
 
