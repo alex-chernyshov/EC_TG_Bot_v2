@@ -25,7 +25,7 @@ class ENLangPack(BaseLangPack):
     MSG_GEN_ON = "🔋 *Generator is RUNNING* 🔋"
     MSG_GEN_OFF = "🪫 *Generator is NOT RUNNING* 🪫"
     MSG_GEN_SCHEDULE_TITLE = "📋 Generator schedule:"
-    MSG_GEN_SCHEDULE_POWER_EXPECTED = "⚡ {time} power expected back \\(DTEK\\)\\. If it isn't:"
+    MSG_GEN_SCHEDULE_POWER_EXPECTED = "⚡ {time} power expected back \\(DTEK\\)\\.\nIf it isn't:"
     GEN_SCHEDULE_WORK = "🟢 work"
     GEN_SCHEDULE_PAUSE = "🔻 break"
     GEN_SCHEDULE_NIGHT = "🌙 night, generator off"

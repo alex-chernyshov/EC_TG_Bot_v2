@@ -25,7 +25,7 @@ class CSLangPack(BaseLangPack):
     MSG_GEN_ON = "🔋 *Generátor BĚŽÍ* 🔋"
     MSG_GEN_OFF = "🪫 *Generátor NEBĚŽÍ* 🪫"
     MSG_GEN_SCHEDULE_TITLE = "📋 Rozvrh generátoru:"
-    MSG_GEN_SCHEDULE_POWER_EXPECTED = "⚡ {time} se očekává návrat elektřiny \\(DTEK\\)\\. Pokud nepřijde:"
+    MSG_GEN_SCHEDULE_POWER_EXPECTED = "⚡ {time} se očekává návrat elektřiny \\(DTEK\\)\\.\nPokud nepřijde:"
     GEN_SCHEDULE_WORK = "🟢 provoz"
     GEN_SCHEDULE_PAUSE = "🔻 přestávka"
     GEN_SCHEDULE_NIGHT = "🌙 noc, generátor vypnutý"

@@ -1,4 +1,5 @@
 import asyncio
+import html
 import time
 from collections import deque
 from datetime import datetime
@@ -200,23 +201,43 @@ def format_schedule(langpack: BaseLangPack, schedule: DtekSchedule) -> str:
     return "\n".join(lines)
 
 
+# Rich-message paragraphs follow each other without a gap
+RICH_BLANK_LINE = "<p>&nbsp;</p>"
+
+
+def markdown_v2_to_html(text: str) -> str:
+    """Lang-pack MarkdownV2 (*bold*, _italic_, backslash escapes, line feeds) as HTML, for rich messages."""
+    text = html.escape(text, quote=False)
+    text = re.sub(r"(?<!\\)\*(.+?)(?<!\\)\*", r"<b>\1</b>", text)
+    text = re.sub(r"(?<!\\)_(.+?)(?<!\\)_", r"<i>\1</i>", text)
+    return re.sub(r"\\(.)", r"\1", text).replace("\n", "<br>")
+
+
 def format_generator_schedule(langpack: BaseLangPack, segments: list[Segment]) -> str:
-    """MarkdownV2 generator schedule until 00:00, then the night curfew; the ⚡ line precedes the conditional part."""
+    """Rich-message HTML table of the generator schedule until 00:00, then the night curfew.
+
+    A full-width ⚡ row precedes the conditional part. Non-breaking spaces keep each time slot on one line.
+    """
     labels = {
-        SegmentKind.work: langpack.GEN_SCHEDULE_WORK,
-        SegmentKind.pause: langpack.GEN_SCHEDULE_PAUSE,
-        SegmentKind.night: langpack.GEN_SCHEDULE_NIGHT,
+        SegmentKind.work: markdown_v2_to_html(langpack.GEN_SCHEDULE_WORK),
+        SegmentKind.pause: markdown_v2_to_html(langpack.GEN_SCHEDULE_PAUSE),
+        SegmentKind.night: markdown_v2_to_html(langpack.GEN_SCHEDULE_NIGHT),
     }
-    lines = [langpack.MSG_GEN_SCHEDULE_TITLE]
+    rows = []
     power_expected_shown = False
     for s in segments:
         if s.conditional and not power_expected_shown:
-            lines.append(langpack.MSG_GEN_SCHEDULE_POWER_EXPECTED.format(time=f"{s.start:%H:%M}"))
+            power_expected = langpack.MSG_GEN_SCHEDULE_POWER_EXPECTED.format(time=f"{s.start:%H:%M}")
+            rows.append(f'<tr><td colspan="2">{markdown_v2_to_html(power_expected)}</td></tr>')
             power_expected_shown = True
-        lines.append(f"{s.start:%H:%M} \\- {s.end:%H:%M}  {labels[s.kind]}")
-    lines.append(f"00:00 \\- {curfew_end(segments[-1].end):%H:%M}  {langpack.GEN_SCHEDULE_NIGHT}")
-    lines += ["", langpack.MSG_GEN_SCHEDULE_EXPERIMENT]
-    return "\n".join(lines)
+        rows.append(f"<tr><td>{s.start:%H:%M}&nbsp;–&nbsp;{s.end:%H:%M}</td><td>{labels[s.kind]}</td></tr>")
+    night_end = curfew_end(segments[-1].end)
+    rows.append(f"<tr><td>00:00&nbsp;–&nbsp;{night_end:%H:%M}</td><td>{labels[SegmentKind.night]}</td></tr>")
+    return (
+        f"<p>{markdown_v2_to_html(langpack.MSG_GEN_SCHEDULE_TITLE)}</p>"
+        f"<table bordered striped>{''.join(rows)}</table>"
+        f"{RICH_BLANK_LINE}<p>{markdown_v2_to_html(langpack.MSG_GEN_SCHEDULE_EXPERIMENT)}</p>"
+    )
 
 
 def build_button_pattern(attr: str, languages: list[BaseLangPack]) -> str:

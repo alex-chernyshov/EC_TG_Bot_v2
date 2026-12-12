@@ -3,6 +3,7 @@ import os
 from sqlalchemy import select, desc
 from telegram import Update
 from telegram.constants import ParseMode
+from telegram.error import TelegramError
 from telegram.ext import (
     ContextTypes,
 )
@@ -11,8 +12,10 @@ from src.bot.constants import KYIV_TZ
 from src.bot.keyboards import get_main_keyboard
 from src.bot.lang_pack.base import BaseLangPack
 from src.bot.utils import (
+    RICH_BLANK_LINE,
     get_user_identity_from_update,
     format_generator_schedule,
+    markdown_v2_to_html,
     button_rate_limited,
     registered_only,
 )
@@ -88,12 +91,28 @@ async def handle_gen_status(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     switch_time = latest_gen_status.date_created.astimezone(KYIV_TZ)
     gen_status_text = f"{gen_state_text}\n\n{switch_label_text}\n{switch_time:%H:%M %d\\.%m\\.%Y}"
 
-    message = gen_status_text
     if gen_schedule is not None:
-        message += "\n\n" + format_generator_schedule(langpack, segments_from_json(gen_schedule.segments))
+        # Tables need a rich message (Bot API 10.2), which python-telegram-bot doesn't wrap yet
+        rich_html = (
+            f"<p>{markdown_v2_to_html(gen_state_text)}</p>{RICH_BLANK_LINE}"
+            f"<p>{markdown_v2_to_html(switch_label_text)}<br>{switch_time:%H:%M %d.%m.%Y}</p>{RICH_BLANK_LINE}"
+            + format_generator_schedule(langpack, segments_from_json(gen_schedule.segments))
+        )
+        try:
+            await context.bot.do_api_request(
+                "sendRichMessage",
+                api_kwargs={
+                    "chat_id": update.effective_chat.id,
+                    "rich_message": {"html": rich_html},
+                    "reply_markup": get_main_keyboard(langpack),
+                },
+            )
+            return
+        except TelegramError as exc:
+            logger.bind(username=u_identity).error(f"Generator schedule not sent, falling back to status only: {exc!r}")
 
     await update.message.reply_text(
-        message,
+        gen_status_text,
         reply_markup=get_main_keyboard(langpack),
         parse_mode=ParseMode.MARKDOWN_V2,
     )
