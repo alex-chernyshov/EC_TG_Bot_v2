@@ -12,12 +12,15 @@ from src.db.models import DtekSchedule, GeneratorSchedule, Status
 from src.dtek import outage_windows
 from src.enums import Label
 from src.generator_schedule import (
+    Segment,
     build_schedule,
     curfew_end,
     expected_power_on,
     generator_runs,
     last_run,
+    segments_from_json,
     segments_to_json,
+    splice,
     validate,
 )
 from src.logger.main import logger
@@ -25,6 +28,10 @@ from src.logger.main import logger
 # Enough to see the previous generator run and any chain of continued pieces before it.
 HISTORY = timedelta(hours=24)
 JOB_ID = "generator_schedule_rebuild"
+
+
+def gen_schedule_enabled() -> bool:
+    return os.getenv("GEN_SCHEDULE_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 async def _latest_power_status(session: AsyncSession) -> Status | None:
@@ -69,7 +76,10 @@ async def _expected_power_on(session: AsyncSession, start: datetime) -> datetime
     return expected_power_on(outage_windows(hours_by_day), start)
 
 
-async def build_and_store(session: AsyncSession, outage_status: Status, start: datetime) -> None:
+async def build_and_store(
+    session: AsyncSession, outage_status: Status, start: datetime, past: list[Segment] | None = None
+) -> None:
+    """Plans from `start`; `past` is the earlier plan of this outage, kept before `start` (see splice)."""
     power = await _status_changes(session, Label.power, start)
     generator = await _status_changes(session, Label.generator, start)
     last_gen_stop, prev_run = last_run(generator_runs(power, generator, start))
@@ -80,9 +90,13 @@ async def build_and_store(session: AsyncSession, outage_status: Status, start: d
     if violations:
         logger.error(f"Generator schedule breaks hard rules: {violations}")
 
+    segments = splice(past or [], segments)
     session.add(
         GeneratorSchedule(
-            outage_status_id=outage_status.id, expected_power_on=expected, segments=segments_to_json(segments)
+            outage_status_id=outage_status.id,
+            planned_from=start,
+            expected_power_on=expected,
+            segments=segments_to_json(segments),
         )
     )
     await session.commit()
@@ -101,6 +115,37 @@ async def on_power_off(session: AsyncSession) -> None:
     except Exception as exc:
         await session.rollback()
         logger.error(f"Generator schedule build failed: {exc!r}")
+
+
+async def on_dtek_refresh(session: AsyncSession) -> None:
+    """Called after new DTEK data is stored: if it moves the current plan's ⚡, re-plan from now. Never raises."""
+    try:
+        outage_status = await _latest_power_status(session)
+        if outage_status is None or outage_status.value:
+            return
+        result = await session.execute(
+            select(GeneratorSchedule)
+            .where(GeneratorSchedule.outage_status_id == outage_status.id)
+            .order_by(desc(GeneratorSchedule.id))
+            .limit(1)
+        )
+        schedule = result.scalar_one_or_none()
+        now = datetime.now(KYIV_TZ)
+        if schedule is None:
+            await build_and_store(session, outage_status, now)  # the POWER→OFF build failed or raced this refresh
+            return
+        # ⚡ as seen from where the plan started: after a late power-on ⚡(now) would jump to the next window
+        expected = await _expected_power_on(session, schedule.planned_from)
+        if expected == schedule.expected_power_on:
+            return
+        old, new = (
+            f"{t.astimezone(KYIV_TZ):%d.%m %H:%M}" if t else "none" for t in (schedule.expected_power_on, expected)
+        )
+        logger.info(f"DTEK moved expected power-on {old} -> {new}, rebuilding the generator schedule")
+        await build_and_store(session, outage_status, now, segments_from_json(schedule.segments))
+    except Exception as exc:
+        await session.rollback()
+        logger.error(f"Generator schedule rebuild after DTEK refresh failed: {exc!r}")
 
 
 async def rebuild_job(session_factory: async_sessionmaker[AsyncSession]) -> None:

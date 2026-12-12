@@ -228,6 +228,20 @@ def validate(
     return errors
 
 
+def splice(old: list[Segment], new: list[Segment]) -> list[Segment]:
+    """The old plan until the new one starts, then the new one. A run or pause going on across the switch stays one row.
+
+    An old plan for an earlier day (its 00:00 horizon has passed) is dropped.
+    """
+    start = new[0].start
+    if not old or old[-1].end <= start:
+        return new
+    past = [Segment(s.start, min(s.end, start), s.kind) for s in old if s.start < start]
+    if past and past[-1].kind == new[0].kind:
+        return past[:-1] + [Segment(past[-1].start, new[0].end, new[0].kind, new[0].conditional)] + new[1:]
+    return past + new
+
+
 def segments_to_json(segments: list[Segment]) -> list[dict]:
     return [
         {"start": s.start.isoformat(), "end": s.end.isoformat(), "kind": str(s.kind), "conditional": s.conditional}

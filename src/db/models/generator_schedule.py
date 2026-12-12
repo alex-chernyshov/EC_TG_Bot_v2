@@ -14,5 +14,7 @@ class GeneratorSchedule(Base):
 
     outage_status_id = Column(Integer, ForeignKey("statuses.id"), nullable=False, index=True)  # the POWER→OFF row
     built_at = Column(DateTime(timezone=True), server_default=func.now())
+    # Where this build planned from; a rebuild keeps the earlier plan before it, so segments start earlier
+    planned_from = Column(DateTime(timezone=True), nullable=False)
     expected_power_on = Column(DateTime(timezone=True), nullable=True)  # DTEK's ⚡ time used for the build
     segments = Column(JSONB, nullable=False)  # segments_to_json(...)

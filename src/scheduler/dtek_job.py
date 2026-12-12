@@ -14,6 +14,7 @@ from src.db.models import DtekSchedule, DtekScheduleImage
 from src.dtek import ParsedSchedule, fetch_schedules
 from src.dtek_image import render_schedule
 from src.logger.main import logger
+from src.scheduler.generator_job import gen_schedule_enabled, on_dtek_refresh
 
 # GitHub caches the mirrors for 5 minutes, so polling faster only re-reads the same copy.
 REFRESH_INTERVAL_SECONDS = 300
@@ -62,6 +63,9 @@ async def refresh_once(session: AsyncSession) -> None:
     if site_updated != {updated for _, updated in _last_rows.values()}:
         logger.info(f"DTEK schedules updated (site updated {', '.join(sorted(site_updated))}): {len(schedules)} rows")
     _last_rows = rows
+
+    if gen_schedule_enabled():
+        await on_dtek_refresh(session)
 
 
 async def store_images(session: AsyncSession, schedules: list[ParsedSchedule], rows: dict) -> None:

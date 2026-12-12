@@ -12,16 +12,12 @@ from src.db.models import Status, Heartbeat
 from src.enums import Label
 from src.logger.main import logger
 from src.scheduler.dtek_job import add_dtek_job
-from src.scheduler.generator_job import add_generator_job, on_power_off
+from src.scheduler.generator_job import add_generator_job, gen_schedule_enabled, on_power_off
 from src.utils import get_database_url
 
 LAST_SEEN_TIMESTAMP = None
 WAIT_TILL_MAKE_DECISION = 5
 STARTED_AT = time.monotonic()
-
-
-def gen_schedule_enabled() -> bool:
-    return os.getenv("GEN_SCHEDULE_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 async def get_heartbeat(session: AsyncSession, label: str) -> Heartbeat | None:
