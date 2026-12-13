@@ -221,18 +221,15 @@ def validate(
     return errors
 
 
-def splice(old: list[Segment], new: list[Segment]) -> list[Segment]:
-    """The old plan until the new one starts, then the new one. A run or pause going on across the switch stays one row.
-
-    An old plan for an earlier day (its 00:00 horizon has passed) is dropped.
-    """
-    start = new[0].start
-    if not old or old[-1].end <= start:
-        return new
-    past = [Segment(s.start, min(s.end, start), s.kind) for s in old if s.start < start]
-    if past and past[-1].kind == new[0].kind:
-        return past[:-1] + [Segment(past[-1].start, new[0].end, new[0].kind, new[0].conditional)] + new[1:]
-    return past + new
+def move_power_on(segments: list[Segment], expected_power_on: datetime | None) -> list[Segment]:
+    """The same plan with the ⚡ line at a new expected power-on (None: no line). The plan itself isn't rebuilt."""
+    merged: list[Segment] = []
+    for s in segments:  # undo the split at the old ⚡: a plan never has two adjacent segments of one kind otherwise
+        if merged and merged[-1].kind == s.kind and merged[-1].end == s.start:
+            merged[-1] = Segment(merged[-1].start, s.end, s.kind)
+        else:
+            merged.append(Segment(s.start, s.end, s.kind))
+    return _split_at(merged, _kyiv(expected_power_on))
 
 
 def segments_to_json(segments: list[Segment]) -> list[dict]:
