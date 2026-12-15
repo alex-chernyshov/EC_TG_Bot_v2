@@ -13,7 +13,7 @@ from telegram.helpers import escape_markdown
 from src.bot.constants import KYIV_TZ
 from src.bot.keyboards import get_schedule_day_keyboard
 from src.bot.lang_pack.base import BaseLangPack
-from src.bot.utils import format_schedule, is_nighttime, send_message_with_retry
+from src.bot.utils import format_schedule, is_nighttime, send_broadcast_message
 from src.db.models import DtekSchedule, User
 from src.dtek import SITE_UPDATED_FORMAT, off_slots
 from src.logger.main import logger
@@ -149,7 +149,7 @@ async def _broadcast(
         langpack = bot_data["languages"].from_langcode(user.language_code)
         tasks.append(
             asyncio.create_task(
-                send_message_with_retry(
+                send_broadcast_message(
                     bot_app=bot_data["app"],
                     semaphore=bot_data["semaphore"],
                     rate_limiter=bot_data["rate_limiter"],

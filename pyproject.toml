@@ -18,10 +18,10 @@ server = [
     "apscheduler>=3.11,<4",
     "asyncpg>=0.31.0",
     "fastapi>=0.129.0",
+    "httpx>=0.28.1",
     "pillow>=13.0.0",
     "python-telegram-bot[job-queue]>=22.6",
     "sqlalchemy[asyncio]>=2.0.46",
-    "tenacity>=9.1.4",
     "uvicorn>=0.40.0",
 ]
 # Raspberry Pi heartbeat sender. Kept separate so the Pi never builds asyncpg & co.

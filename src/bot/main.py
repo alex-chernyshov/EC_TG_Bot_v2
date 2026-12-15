@@ -3,10 +3,12 @@ import os
 from collections import deque
 from typing import TYPE_CHECKING
 
+import httpx
 from aiolimiter import AsyncLimiter
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from telegram import Update
 from telegram.error import NetworkError
+from telegram.request import HTTPXRequest
 from telegram.ext import (
     ApplicationBuilder,
     CommandHandler,
@@ -42,6 +44,8 @@ from src.utils import _require_env, get_database_url
 if TYPE_CHECKING:
     from telegram.ext import Application
 
+BOT_CONNECT_RETRIES = 3
+
 
 async def handle_app_error(_: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     error = context.error
@@ -49,6 +53,23 @@ async def handle_app_error(_: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         logger.bind(username="system").warning("Telegram polling temporary error: Bad Gateway")
         return
     logger.bind(username="system").error(f"Unhandled bot error: {type(error).__name__}: {error}")
+
+
+def build_bot_request() -> HTTPXRequest:
+    """Request object for all bot API calls (handler replies, broadcasts, raw do_api_request).
+
+    httpx retries only a failed connect (ConnectError/ConnectTimeout), i.e. before any request bytes are sent,
+    so a message can never be delivered twice. Read/write timeouts and errors on an open connection are not
+    retried. Waits between attempts: 0s, 0.5s, 1s.
+    """
+    # Passing a transport makes httpx ignore the client-level limits/http2, so mirror PTB's defaults here
+    transport = httpx.AsyncHTTPTransport(
+        retries=BOT_CONNECT_RETRIES,
+        limits=httpx.Limits(max_connections=256),
+        http1=True,
+        http2=False,
+    )
+    return HTTPXRequest(httpx_kwargs={"transport": transport})
 
 
 def start_bot() -> None:
@@ -67,7 +88,7 @@ def start_bot() -> None:
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
     logger.info("Database session factory created successfully")
 
-    app = ApplicationBuilder().token(_require_env("TELEGRAM_TOKEN")).build()
+    app = ApplicationBuilder().token(_require_env("TELEGRAM_TOKEN")).request(build_bot_request()).build()
     logger.info("Telegram application builder initialized")
 
     rate_limit_per_sec = float(os.getenv("BOT_NOTIF_RATE_LIMIT_PER_SEC", "20"))

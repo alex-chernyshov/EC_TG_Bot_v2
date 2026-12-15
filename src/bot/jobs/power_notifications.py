@@ -9,7 +9,7 @@ from sqlalchemy import select, desc
 
 from src.bot.constants import MINS_IN_HOUR, SECS_IN_MINUTE, POWER_SURGE_WARN_MINS
 from src.bot.lang_pack.base import BaseLangPack
-from src.bot.utils import send_message_with_retry, is_nighttime
+from src.bot.utils import send_broadcast_message, is_nighttime
 from src.db.models import User, Status
 from src.enums import Label
 from src.logger.main import logger
@@ -26,10 +26,9 @@ async def _send_status_notification(
     time_diff: int,
     disable_sound: bool = False,
 ) -> None:
-    """Send status change notification to a user with retry logic.
+    """Send status change notification to a user.
 
-    This function will retry up to 3 times on transient errors (network, timeouts, etc.)
-    but will not break the notification loop if it ultimately fails.
+    Failed connects are retried by the bot's HTTP transport (build_bot_request in src/bot/main.py).
     """
     to_text = "ON" if to_status else "OFF"
     to_emoji = "🟢" if to_status else "🔴"
@@ -63,7 +62,7 @@ async def _send_status_notification(
         final_text = f"{final_text}\n\n{langpack.NOTIF_POWER_SURGE_WARN}"
     final_text = f"{final_text}\n\n{langpack.NOTIF_FOOTER}"
 
-    await send_message_with_retry(
+    await send_broadcast_message(
         bot_app=bot_app,
         rate_limiter=rate_limiter,
         semaphore=semaphore,

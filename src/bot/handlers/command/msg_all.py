@@ -8,7 +8,7 @@ from telegram.ext import (
 
 from src.bot.keyboards import get_main_keyboard
 from src.bot.lang_pack.base import BaseLangPack
-from src.bot.utils import get_user_identity_from_update, send_message_with_retry
+from src.bot.utils import get_user_identity_from_update, send_broadcast_message
 from src.db.models import User
 from src.logger.main import logger
 
@@ -66,7 +66,7 @@ async def msg_all(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.message.text.replace("/msgAll ", "")
     tasks = [
         asyncio.create_task(
-            send_message_with_retry(
+            send_broadcast_message(
                 bot_app=bot_app,
                 rate_limiter=rate_limiter,
                 semaphore=semaphore,

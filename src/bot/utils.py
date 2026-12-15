@@ -12,8 +12,6 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from telegram import InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes, Application
-from telegram.error import TimedOut, NetworkError
-from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception, before_sleep_log
 
 from src.bot.constants import NIGHT_START_HOUR, NIGHT_END_HOUR, KYIV_TZ
 from src.bot.keyboards import get_main_keyboard, get_night_sound_choice_keyboard, get_night_sound_options_text
@@ -34,56 +32,7 @@ async def cleanup_registration_context(context: ContextTypes.DEFAULT_TYPE, user_
     )
 
 
-def _is_retryable_telegram_exception(exc: Exception) -> bool:
-    """Check if exception is retryable (transient network/API errors for Telegram)."""
-    # Retry on network-related errors
-    if isinstance(exc, (ConnectionError, TimeoutError, OSError)):
-        return True
-
-    # Retry on telegram library specific errors
-    if isinstance(exc, (TimedOut, NetworkError)):
-        return True
-
-    # Check for Telegram-specific exceptions
-    exc_name = type(exc).__name__.lower()
-    exc_msg = str(exc).lower()
-
-    # Retry on network/timeout related exceptions
-    if "network" in exc_name or "network" in exc_msg:
-        return True
-    if "timeout" in exc_name or "timeout" in exc_msg:
-        return True
-    if "connection" in exc_name or "connection" in exc_msg:
-        return True
-
-    # Retry on rate limiting (429) - Telegram may rate limit
-    if "retry" in exc_name or "rate" in exc_name or "429" in exc_msg:
-        return True
-
-    # Retry on server errors (5xx)
-    if hasattr(exc, "status_code"):
-        status_code = getattr(exc, "status_code", None)
-        if status_code and status_code >= 500:
-            return True
-
-    # Retry on temporary Telegram API errors
-    if hasattr(exc, "error_code"):
-        # Some Telegram errors are temporary (like 500, 502, 503)
-        error_code = getattr(exc, "error_code", None)
-        if error_code in (500, 502, 503, 504):
-            return True
-
-    return False
-
-
-@retry(
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, min=1, max=5),
-    retry=retry_if_exception(_is_retryable_telegram_exception),
-    reraise=True,  # Reraise after retries - we'll catch in outer function
-    before_sleep=before_sleep_log(logger, "WARNING"),
-)
-async def send_message_with_retry(
+async def send_broadcast_message(
     bot_app: Application,
     semaphore: asyncio.Semaphore,
     rate_limiter: AsyncLimiter,
@@ -93,10 +42,9 @@ async def send_message_with_retry(
     markdown: bool = True,
     reply_markup: InlineKeyboardMarkup | None = None,
 ) -> None:
-    """Internal function to send message with retry logic.
+    """Send a broadcast message under the shared semaphore and rate limiter.
 
-    Retries up to 3 times on transient errors (network, timeouts, rate limits).
-    Uses exponential backoff: 1s, 2s, 4s (max 5s).
+    Failed connects are retried by the bot's HTTP transport (build_bot_request in src/bot/main.py).
     """
     if markdown:
         parse_mode = ParseMode.MARKDOWN_V2

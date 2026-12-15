@@ -61,7 +61,8 @@ Four independent processes share one Postgres database. They communicate only th
 - **Routing by button text:** reply-keyboard buttons are matched with a regex built from that button's text in every language pack (`build_button_pattern`). Renaming a `BTN_*` string in a lang pack automatically changes routing.
 - Message handlers for keyboard buttons are wrapped in `@button_rate_limited` (`src/bot/utils.py`).
 - Registration and settings use inline callbacks (`notif_yes|no`, then `night_sound_yes|no`) plus `context.user_data["registering_user_id"]` / `["is_reconfiguration"]`. The Settings button first shows current settings; its "Change settings" inline button (`settings_reconfigure`) then reuses the registration flow.
-- Outgoing broadcasts go through `send_message_with_retry` (tenacity retries, semaphore, rate limiter). It defaults to **MarkdownV2**, so literal `.`, `!`, `-` and similar characters in notification/lang strings must be escaped (`\\.`).
+- All bot API calls use the request from `build_bot_request()` (`src/bot/main.py`): httpx retries only failed connects (nothing sent yet), so a message is never delivered twice. Don't add retries on `NetworkError`/`TimedOut` on top, since those can fire after Telegram already received the request.
+- Outgoing broadcasts go through `send_broadcast_message` (semaphore, rate limiter). It defaults to **MarkdownV2**, so literal `.`, `!`, `-` and similar characters in notification/lang strings must be escaped (`\\.`).
 - `/msgAll <text>` is an admin-only broadcast, gated by `users.is_admin`, and is sent as plain text.
 - At night (22:00–08:00 Kyiv), notifications are sent silently for users with `night_notif_sound_enabled = False`.
 
