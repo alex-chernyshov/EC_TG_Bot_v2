@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 
 from sqlalchemy import select, desc
 from telegram import Update
@@ -96,7 +97,7 @@ async def handle_gen_status(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         rich_html = (
             f"<p>{markdown_v2_to_html(gen_state_text)}</p>{RICH_BLANK_LINE}"
             f"<p>{markdown_v2_to_html(switch_label_text)}<br>{switch_time:%H:%M %d.%m.%Y}</p>{RICH_BLANK_LINE}"
-            + format_generator_schedule(langpack, segments_from_json(gen_schedule.segments))
+            + format_generator_schedule(langpack, segments_from_json(gen_schedule.segments), datetime.now(KYIV_TZ))
         )
         try:
             await context.bot.do_api_request(

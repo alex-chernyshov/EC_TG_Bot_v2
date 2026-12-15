@@ -213,16 +213,26 @@ def markdown_v2_to_html(text: str) -> str:
     return re.sub(r"\\(.)", r"\1", text).replace("\n", "<br>")
 
 
-def format_generator_schedule(langpack: BaseLangPack, segments: list[Segment]) -> str:
+def format_generator_schedule(langpack: BaseLangPack, segments: list[Segment], now: datetime) -> str:
     """Rich-message HTML table of the generator schedule until 00:00, then the night curfew.
 
     A full-width ⚡ row precedes the conditional part. Non-breaking spaces keep each time slot on one line.
+    The slot containing `now` is bold and marked with 👉.
     """
     labels = {
         SegmentKind.work: markdown_v2_to_html(langpack.GEN_SCHEDULE_WORK),
         SegmentKind.pause: markdown_v2_to_html(langpack.GEN_SCHEDULE_PAUSE),
         SegmentKind.night: markdown_v2_to_html(langpack.GEN_SCHEDULE_NIGHT),
     }
+
+    def row(start: datetime, end: datetime, kind: SegmentKind, start_text: str) -> str:
+        time_cell = f"{start_text}&nbsp;–&nbsp;{end:%H:%M}"
+        label_cell = labels[kind]
+        if start <= now < end:
+            time_cell = f"👉&nbsp;<b>{time_cell}</b>"
+            label_cell = f"<b>{label_cell}</b>"
+        return f"<tr><td>{time_cell}</td><td>{label_cell}</td></tr>"
+
     rows = []
     power_expected_shown = False
     for s in segments:
@@ -230,9 +240,9 @@ def format_generator_schedule(langpack: BaseLangPack, segments: list[Segment]) -
             power_expected = langpack.MSG_GEN_SCHEDULE_POWER_EXPECTED.format(time=f"{s.start:%H:%M}")
             rows.append(f'<tr><td colspan="2">{markdown_v2_to_html(power_expected)}</td></tr>')
             power_expected_shown = True
-        rows.append(f"<tr><td>{s.start:%H:%M}&nbsp;–&nbsp;{s.end:%H:%M}</td><td>{labels[s.kind]}</td></tr>")
-    night_end = curfew_end(segments[-1].end)
-    rows.append(f"<tr><td>00:00&nbsp;–&nbsp;{night_end:%H:%M}</td><td>{labels[SegmentKind.night]}</td></tr>")
+        rows.append(row(s.start, s.end, s.kind, f"{s.start:%H:%M}"))
+    night_start = segments[-1].end
+    rows.append(row(night_start, curfew_end(night_start), SegmentKind.night, "00:00"))
     return (
         f"<p>{markdown_v2_to_html(langpack.MSG_GEN_SCHEDULE_TITLE)}</p>"
         f"<table bordered striped>{''.join(rows)}</table>"
