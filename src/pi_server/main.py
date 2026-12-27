@@ -74,7 +74,6 @@ async def _on_shutdown() -> None:
 
 @app.get(HEARTBEAT_PATH)
 async def listen_heartbeat(
-    timestamp: int,
     label: str,
     token: Annotated[str, Depends(auth_provider)],
     sql_session: AsyncSession = Depends(_get_sql_session),
@@ -83,14 +82,14 @@ async def listen_heartbeat(
         _validate_token(token.credentials)
 
     heartbeat_row = await _get_or_create_heartbeat(sql_session, label)
-    ts_value = datetime.fromtimestamp(timestamp, tz=timezone.utc)
-    heartbeat_row.timestamp = ts_value
+    # Server time, not the Pi's: a Pi has no battery-backed clock, so right after a power cut its time is stale
+    # until NTP syncs, and its heartbeats would look old.
+    heartbeat_row.timestamp = datetime.now(timezone.utc)
     await sql_session.commit()
 
     payload = {
         "status": "ok",
         "timestamp": heartbeat_row.timestamp.isoformat(),
-        "received_at": datetime.now(timezone.utc).isoformat(),
     }
     return JSONResponse(status_code=status.HTTP_200_OK, content=payload)
 

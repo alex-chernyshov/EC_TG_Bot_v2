@@ -1,7 +1,7 @@
-# One image for every process. DEPS_GROUP picks the dependency group from pyproject.toml:
+# One image for every droplet process. DEPS_GROUP picks the dependency group from pyproject.toml:
 #   server -> bot, scheduler, pi_server (droplet)
-#   pi     -> pi_client (Raspberry Pi)
-# The command to run is set per service in the compose files.
+# (pi_client runs on the Pis under systemd, not Docker: see systemd/pi-client.service.)
+# The command to run is set per service in the compose file.
 FROM python:3.14-slim
 
 ARG DEPS_GROUP=server

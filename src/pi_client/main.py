@@ -1,10 +1,25 @@
 import os
+import socket
 import asyncio
-from datetime import datetime, UTC
 
 import httpx
 
 from src.logger.main import logger
+
+
+def _sd_notify(message: str) -> None:
+    """Send a status message to systemd (Type=notify + WatchdogSec in systemd/pi-client.service).
+
+    No-op when not started by systemd (e.g. `make run_pi_client`).
+    """
+    address = os.getenv("NOTIFY_SOCKET")
+    if not address:
+        return
+    if address.startswith("@"):  # abstract socket
+        address = "\0" + address[1:]
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+        sock.connect(address)
+        sock.sendall(message.encode())
 
 
 def _build_heartbeat_url(droplet_ip: str, droplet_port: int, heartbeat_path: str) -> str:
@@ -38,9 +53,11 @@ async def _astart_pi_client() -> None:
         f"Heartbeat configured. url: {url}, label: {heartbeat_label}, interval_sec: {heartbeat_interval}, timeout_sec: {heartbeat_timeout}",
     )
     async with httpx.AsyncClient(timeout=timeout) as client:
+        _sd_notify("READY=1")
         while True:
+            _sd_notify("WATCHDOG=1")
             try:
-                params = {"timestamp": int(datetime.now(UTC).timestamp()), "label": heartbeat_label}
+                params = {"label": heartbeat_label}
                 response = await client.get(url, params=params, headers=headers)
                 response.raise_for_status()
                 logger.info(

@@ -1,5 +1,4 @@
 MSG ?= auto
-PI_COMPOSE = docker compose -f docker-compose.pi.yml
 
 # --- Local development (uv) ---
 
@@ -90,27 +89,52 @@ logs_bot:
 logs-last-100:
 	docker compose logs --tail=100
 
-# --- Raspberry Pi (docker-compose.pi.yml) ---
+# --- Raspberry Pi (systemd, see systemd/) ---
 
-pi_up:
-	$(PI_COMPOSE) up -d --build
+PI_SERVICE = pi-client
+UV ?= $(shell command -v uv 2>/dev/null || echo $(HOME)/.local/bin/uv)
+
+# Changes made while the read-only overlay is on live in RAM and vanish on reboot, so refuse to make them.
+_pi_writable:
+	@if [ "$$(findmnt -n -o FSTYPE /)" = "overlay" ]; then \
+		echo "Root filesystem is read-only (overlay). Run 'make pi_unprotect', reboot, then retry."; exit 1; fi
+
+# One command for first install and every update: uv + deps, the service, the hardware watchdog, (re)start.
+pi_up: _pi_writable
+	@test -x "$(UV)" || curl -LsSf https://astral.sh/uv/install.sh | sh
+	$(UV) sync --locked --no-default-groups --group pi
+	sed -e "s|@USER@|$$(id -un)|g" -e "s|@APP_DIR@|$(CURDIR)|g" systemd/pi-client.service \
+		| sudo tee /etc/systemd/system/$(PI_SERVICE).service >/dev/null
+	sudo install -D -m 644 systemd/watchdog.conf /etc/systemd/system.conf.d/watchdog.conf
+	sudo systemctl daemon-reexec
+	sudo systemctl enable $(PI_SERVICE)
+	sudo systemctl restart $(PI_SERVICE)
 
 pi_down:
-	$(PI_COMPOSE) down
+	sudo systemctl disable --now $(PI_SERVICE)
 
 pi_restart:
-	$(PI_COMPOSE) restart
+	sudo systemctl restart $(PI_SERVICE)
 
-# Pull latest code and rebuild/restart the client.
-pi_deploy:
+# Pull latest code and reinstall/restart the client.
+pi_deploy: _pi_writable
 	git pull --ff-only
-	$(PI_COMPOSE) up -d --build
+	$(MAKE) pi_up
 
 pi_logs:
-	$(PI_COMPOSE) logs -f --tail=100
+	journalctl -u $(PI_SERVICE) -f -n 100
 
 pi_ps:
-	$(PI_COMPOSE) ps
+	systemctl status $(PI_SERVICE) --no-pager
+
+# Read-only root: writes go to RAM, so a power cut can't corrupt the SD card. Takes effect after a reboot.
+pi_protect:
+	sudo raspi-config nonint enable_overlayfs
+	@echo "Overlay enabled. Apply with: sudo reboot"
+
+pi_unprotect:
+	sudo raspi-config nonint disable_overlayfs
+	@echo "Overlay disabled. Apply with: sudo reboot"
 
 pi_temp:
 	vcgencmd measure_temp
