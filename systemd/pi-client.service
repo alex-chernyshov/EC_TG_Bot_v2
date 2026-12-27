@@ -1,0 +1,22 @@
+# Template, not used as-is: `make pi_up` fills in @USER@ and @APP_DIR@ and installs it as
+# /etc/systemd/system/pi-client.service. Edit this file and re-run `make pi_up` to change the service.
+[Unit]
+Description=EC TG Bot heartbeat sender (pi_client)
+# No wait for network-online: the client retries every interval anyway, so start as early as possible.
+# Never give up restarting, however often it fails.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+User=@USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/.venv/bin/python entrypoints/start_pi_client.py
+Restart=always
+RestartSec=5
+# Health check: the client pings systemd on every loop iteration (src/pi_client/main.py).
+# If the pings stop for this long, systemd kills and restarts it.
+WatchdogSec=60
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 LOGURU_COLORIZE=false
+
+[Install]
+WantedBy=multi-user.target

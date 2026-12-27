@@ -13,8 +13,8 @@ Four processes share one Postgres database. They never talk to each other direct
 
 | Process     | Runs on       | What it does                                                                        |
 |-------------|---------------|-------------------------------------------------------------------------------------|
-| `pi_client` | each Pi       | `GET http://DROPLET_IP:DROPLET_PORT/heartbeat?timestamp=&label=` with a Bearer token |
-| `pi_server` | droplet       | FastAPI app that upserts one `heartbeat` row per `label`                            |
+| `pi_client` | each Pi       | `GET http://DROPLET_IP:DROPLET_PORT/heartbeat?label=` with a Bearer token            |
+| `pi_server` | droplet       | FastAPI app that upserts one `heartbeat` row per `label`, stamped with server time  |
 | `scheduler` | droplet       | Every N s marks each label on/off by heartbeat age and writes `statuses` on change  |
 | `bot`       | droplet       | Telegram UI, and broadcasts `POWER` status changes to subscribed users             |
 
@@ -36,9 +36,9 @@ Ruff.
 ## Repository layout
 
 ```
-docker/Dockerfile        # single image for every process (DEPS_GROUP build arg picks deps)
+docker/Dockerfile        # single image for every droplet process (DEPS_GROUP build arg picks deps)
 docker-compose.yml       # droplet stack: postgres, bot, scheduler, pi_server
-docker-compose.pi.yml    # Raspberry Pi stack: pi_client only
+systemd/                 # Raspberry Pi: pi_client service template + hardware watchdog config
 pyproject.toml, uv.lock  # dependencies; groups: server, pi, dev
 entrypoints/             # runnable scripts (always start processes from here)
 src/bot/                 # Telegram handlers, jobs, keyboards, lang packs
@@ -157,49 +157,75 @@ docker compose exec postgres postgres --version   # e.g. "postgres (PostgreSQL) 
 
 ## Raspberry Pi deployment
 
-Each Pi runs one container, `pi_client`, from `docker-compose.pi.yml`. It works on 64-bit and 32-bit Raspberry Pi OS.
+Each Pi runs `pi_client` as a systemd service, `pi-client`, installed from `systemd/pi-client.service`. One command
+sets everything up, and the same command applies updates:
+
+- **Restarts:** `Restart=always`, with no limit on attempts. The service is enabled, so it starts on every boot.
+- **Health check:** systemd's watchdog. The client pings systemd on every loop iteration, and if it goes silent for
+  60s systemd kills and restarts it.
+- **Hardware watchdog:** if the whole Pi hangs, the board resets itself.
+- **Read-only root (`make pi_protect`):** all writes go to RAM, so a power cut, even several in a row during boot,
+  can't corrupt the SD card. Every boot starts from the same clean state.
+
+The Pis are the power sensors and lose power on every outage, so the SD card has to survive power being pulled at any
+moment. That's why they don't use Docker: its storage driver can't run on a read-only overlay root, and it adds
+writes and start-up time to every boot.
 
 ### First time
 
 ```bash
-# 1. Install Docker (includes the Compose plugin) and allow your user to run it
-curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker $USER
-sudo systemctl enable docker      # start the Docker daemon on boot (usually already enabled)
-# log out and back in so the group change applies
-
-# 2. Get the code and configure
+# 1. Get the code and configure
 sudo apt install -y git make
 git clone <repo-url> EC_TG_Bot_v2 && cd EC_TG_Bot_v2
 cp .env_example .env && nano .env  # fill the Pi + shared sections; HEARTBEAT_LABEL=POWER or GENERATOR
 
-# 3. Start
+# 2. Install and start (installs uv and Python on first run; asks for sudo)
 make pi_up
-make pi_logs    # expect "Heartbeat sent. Status code: 200"
+make pi_logs     # expect "Heartbeat sent. Status code: 200"
+
+# 3. Make the SD card power-cut proof
+make pi_protect
+sudo reboot
 ```
 
-`restart: unless-stopped` plus the Docker daemon starting on boot means the client comes back on its own after a crash,
-a power cut, or a reboot. That last case is the one that matters here. It stays down only after `make pi_down`.
-
-### Migrating from the old systemd unit
-
-If a Pi still has the old `pi-client` systemd service, remove it first so two clients don't run at once:
-
-```bash
-sudo systemctl disable --now pi-client
-sudo rm /etc/systemd/system/pi-client.service && sudo systemctl daemon-reload
-```
+After the reboot, `findmnt /` shows `overlay`. Anything you change on the Pi from now on is lost at the next reboot.
+That's by design.
 
 ### Day-to-day
 
 ```bash
-make pi_deploy   # git pull + rebuild + restart
-make pi_logs
-make pi_ps
+make pi_logs     # follow the logs (journalctl)
+make pi_ps       # service status
 make pi_restart
-make pi_down
+make pi_down     # stop and disable (comes back on the next boot while the overlay is on)
 make pi_temp     # CPU temperature
 ```
+
+### Updating
+
+`pi_up`/`pi_deploy` refuse to run while the overlay is on, because their changes would be gone after a reboot:
+
+```bash
+make pi_unprotect && sudo reboot
+make pi_deploy                     # git pull + uv sync + reinstall the unit + restart
+make pi_protect && sudo reboot
+```
+
+The same goes for `apt upgrade`, Wi-Fi changes, and anything else you want to keep.
+
+### Migrating from Docker
+
+On a Pi that still runs the old `pi_client` container, stop it **before** pulling, while the old Makefile still has
+the Docker targets:
+
+```bash
+make pi_down                                   # old target: docker compose down
+sudo systemctl disable --now docker containerd # Docker isn't needed on the Pi anymore
+git pull --ff-only
+make pi_up
+```
+
+`make pi_up` overwrites a leftover `/etc/systemd/system/pi-client.service` from before the Docker setup.
 
 ## Local development
 
