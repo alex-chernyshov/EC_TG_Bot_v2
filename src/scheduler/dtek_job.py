@@ -46,7 +46,8 @@ async def refresh_once(session: AsyncSession) -> None:
         success.on_conflict_do_update(index_elements=["id"], set_={"last_success_at": success.excluded.last_success_at})
     )
     rows = {(s.group_code, s.day): (s.hours, s.site_updated) for s in schedules}
-    if rows == _last_rows:
+    # Nothing published keeps the stored days as they are.
+    if not schedules or rows == _last_rows:
         await session.commit()
         return
 

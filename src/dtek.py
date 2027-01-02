@@ -10,15 +10,12 @@ from src.logger.main import logger
 # dtek-oem.com.ua answers every non-browser client with an Incapsula challenge, so we read public mirrors that scrape
 # it with headless browsers. All mirrors are fetched each time and the one with the newest DTEK update wins.
 OUTAGE_DATA_UA_URL = "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/odesa.json"
-MRKAKTUZ_URL = "https://raw.githubusercontent.com/mrkaktuz/outages-data/data/dtek-oem.json"
-KOLY_URL = "https://vkardin.github.io/koly/v1/regions/odesa.json"
 SVITLOBOT_URL = "https://raw.githubusercontent.com/Svitlobot-official/timetables/main/odesa/{group}.json"
 GROUPS = [f"{queue}.{sub}" for queue in range(1, 7) for sub in (1, 2)]
 # DTEK's own "last updated" format, shown to users.
 SITE_UPDATED_FORMAT = "%d.%m.%Y %H:%M"
 # Hour keys are "1".."24" (1 = 00-01). Each value is yes | no | first | second (first/second = off for that half hour).
 OFF_HALVES = {"yes": (False, False), "no": (True, True), "first": (True, False), "second": (False, True)}
-HOUR_BY_OFF_HALVES = {halves: value for value, halves in OFF_HALVES.items()}
 # Svitlobot hour slots: 0 = on, 1 = off, 2 = off first half, 3 = off second half.
 SVITLOBOT_SLOTS = ("yes", "no", "first", "second")
 
@@ -31,11 +28,12 @@ class ParsedSchedule(NamedTuple):
 
 
 async def fetch_schedules() -> list[ParsedSchedule]:
-    """Returns every group for every day the freshest mirror publishes. Raises if every mirror is unusable."""
+    """Every group for every day the freshest mirror publishes; [] when DTEK publishes nothing.
+
+    Raises if every mirror is unusable, so an empty answer always means "DTEK hasn't published".
+    """
     mirrors = {
         "outage-data-ua": _from_outage_data_ua,
-        "mrkaktuz": _from_mrkaktuz,
-        "koly": _from_koly,
         "svitlobot": _from_svitlobot,
     }
     async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
@@ -50,9 +48,13 @@ async def fetch_schedules() -> list[ParsedSchedule]:
     if not usable:
         raise RuntimeError(f"All DTEK mirrors failed: {list(mirrors)}")
 
-    name = max(usable, key=lambda n: min(datetime.strptime(s.site_updated, SITE_UPDATED_FORMAT) for s in usable[n]))
-    logger.debug(f"DTEK schedules taken from {name} (site updated {usable[name][0].site_updated})")
-    return usable[name]
+    published = {name: schedules for name, schedules in usable.items() if schedules}
+    if not published:
+        logger.debug(f"DTEK has no published schedules (mirrors {list(usable)})")
+        return []
+    name = max(published, key=lambda n: min(_updated_at(s) for s in published[n]))
+    logger.debug(f"DTEK schedules taken from {name} (site updated {published[name][0].site_updated})")
+    return published[name]
 
 
 async def _get_json(client: httpx.AsyncClient, url: str) -> dict:
@@ -64,24 +66,6 @@ async def _get_json(client: httpx.AsyncClient, url: str) -> dict:
 async def _from_outage_data_ua(client: httpx.AsyncClient) -> list[ParsedSchedule]:
     """DTEK's own `fact` object, unchanged."""
     return _parse_fact((await _get_json(client, OUTAGE_DATA_UA_URL))["fact"])
-
-
-async def _from_mrkaktuz(client: httpx.AsyncClient) -> list[ParsedSchedule]:
-    """DTEK's own `fact` object under `raw`."""
-    return _parse_fact((await _get_json(client, MRKAKTUZ_URL))["raw"]["fact"])
-
-
-async def _from_koly(client: httpx.AsyncClient) -> list[ParsedSchedule]:
-    """Per day, every group's outage intervals as "HH:MM" pairs."""
-    data = await _get_json(client, KOLY_URL)
-    site_updated = _site_updated_from_iso(data["updatedAt"])
-    return _validated(
-        [
-            ParsedSchedule(group, date.fromisoformat(day["date"]), _hours_from_intervals(intervals), site_updated)
-            for day in data["days"]
-            for group, intervals in day["groups"].items()
-        ]
-    )
 
 
 async def _from_svitlobot(client: httpx.AsyncClient) -> list[ParsedSchedule]:
@@ -103,6 +87,9 @@ async def _from_svitlobot(client: httpx.AsyncClient) -> list[ParsedSchedule]:
 
 
 def _parse_fact(fact: dict) -> list[ParsedSchedule]:
+    # With nothing published, DTEK leaves `update` empty (the old days' data may stay) or writes `data` as [].
+    if fact["update"] is None or not fact["data"]:
+        return []
     parsed = []
     for day_ts, groups in fact["data"].items():
         day = datetime.fromtimestamp(int(day_ts), KYIV_TZ).date()
@@ -116,26 +103,12 @@ def _validated(parsed: list[ParsedSchedule]) -> list[ParsedSchedule]:
     for s in parsed:
         if set(s.hours) != {str(h) for h in range(1, 25)} or not set(s.hours.values()) <= OFF_HALVES.keys():
             raise ValueError(f"Unexpected DTEK hours format for {s.group_code} on {s.day}: {s.hours!r}")
-    if not parsed:
-        raise ValueError("DTEK mirror contained no group schedules")
-    return parsed
+    # DTEK only publishes today and tomorrow; mirrors fill later days it never published with "no outages".
+    return [s for s in parsed if s.day <= _updated_at(s).date() + timedelta(days=1)]
 
 
-def _hours_from_intervals(intervals: list[dict]) -> dict[str, str]:
-    slots = [False] * 48  # half-hour slots
-    for interval in intervals:
-        if interval["type"] != "off":
-            raise ValueError(f"Unexpected interval type: {interval!r}")
-        for slot in range(_slot(interval["from"]), _slot(interval["to"])):
-            slots[slot] = True
-    return {str(h): HOUR_BY_OFF_HALVES[(slots[2 * h - 2], slots[2 * h - 1])] for h in range(1, 25)}
-
-
-def _slot(hhmm: str) -> int:
-    hour, minute = map(int, hhmm.split(":"))
-    if minute not in (0, 30):
-        raise ValueError(f"Interval boundary is not on a half hour: {hhmm!r}")
-    return hour * 2 + minute // 30
+def _updated_at(schedule: ParsedSchedule) -> datetime:
+    return datetime.strptime(schedule.site_updated, SITE_UPDATED_FORMAT)
 
 
 def _site_updated_from_iso(value: str) -> str:
