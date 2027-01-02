@@ -33,7 +33,7 @@ class RULangPack(BaseLangPack):
     MSG_SCHEDULE_TITLE = "📒 Отключения на"
     MSG_SCHEDULE_NO_OUTAGES = "Отключений не запланировано ✅"
     MSG_SCHEDULE_UPDATED = "Обновлено:"
-    MSG_SCHEDULE_NOT_PUBLISHED = "⚠️ ДТЭК ещё не опубликовал график на этот день. Проверьте позже."
+    MSG_SCHEDULE_NOT_PUBLISHED = "🤷‍♂️ ДТЭК ещё не опубликовал график на этот день. Проверьте позже."
     MSG_SCHEDULE_FETCH_FAILED = (
         "⚠️ Бот не смог получить график от ДТЭК из-за технической проблемы. Пожалуйста, попробуйте позже."
     )

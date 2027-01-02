@@ -33,7 +33,7 @@ class CSLangPack(BaseLangPack):
     MSG_SCHEDULE_TITLE = "📒 Výpadky na"
     MSG_SCHEDULE_NO_OUTAGES = "Žádné výpadky nejsou naplánovány ✅"
     MSG_SCHEDULE_UPDATED = "Aktualizováno:"
-    MSG_SCHEDULE_NOT_PUBLISHED = "⚠️ DTEK zatím nezveřejnil rozvrh na tento den. Zkuste to prosím později."
+    MSG_SCHEDULE_NOT_PUBLISHED = "🤷‍♂️ DTEK zatím nezveřejnil rozvrh na tento den. Zkuste to prosím později."
     MSG_SCHEDULE_FETCH_FAILED = (
         "⚠️ Bot nemohl kvůli technickému problému získat rozvrh od DTEK. Zkuste to prosím později."
     )

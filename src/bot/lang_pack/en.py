@@ -33,7 +33,7 @@ class ENLangPack(BaseLangPack):
     MSG_SCHEDULE_TITLE = "📒 Outages for"
     MSG_SCHEDULE_NO_OUTAGES = "No outages scheduled ✅"
     MSG_SCHEDULE_UPDATED = "Updated:"
-    MSG_SCHEDULE_NOT_PUBLISHED = "⚠️ DTEK hasn't published a schedule for this day yet. Please check back later."
+    MSG_SCHEDULE_NOT_PUBLISHED = "🤷‍♂️ DTEK hasn't published a schedule for this day yet. Please check back later."
     MSG_SCHEDULE_FETCH_FAILED = (
         "⚠️ The bot couldn't get the schedule from DTEK due to a technical issue. Please try again later."
     )

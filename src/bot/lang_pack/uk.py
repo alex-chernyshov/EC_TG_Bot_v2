@@ -33,7 +33,7 @@ class UKLangPack(BaseLangPack):
     MSG_SCHEDULE_TITLE = "📒 Відключення на"
     MSG_SCHEDULE_NO_OUTAGES = "Відключень не заплановано ✅"
     MSG_SCHEDULE_UPDATED = "Оновлено:"
-    MSG_SCHEDULE_NOT_PUBLISHED = "⚠️ ДТЕК ще не опублікував графік на цей день. Перевірте пізніше."
+    MSG_SCHEDULE_NOT_PUBLISHED = "🤷‍♂️ ДТЕК ще не опублікував графік на цей день. Перевірте пізніше."
     MSG_SCHEDULE_FETCH_FAILED = (
         "⚠️ Бот не зміг отримати графік від ДТЕК через технічну проблему. Будь ласка, спробуйте пізніше."
     )
