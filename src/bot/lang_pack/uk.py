@@ -29,12 +29,14 @@ class UKLangPack(BaseLangPack):
     GEN_SCHEDULE_WORK = "🟢 робота"
     GEN_SCHEDULE_PAUSE = "🔻 перерва"
     GEN_SCHEDULE_NIGHT = "🌙 ніч, генератор вимкнено"
-    MSG_GEN_SCHEDULE_EXPERIMENT = "⚠️ _Це експериментальний графік, реальна робота генератора може відрізнятися\\._"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Інформація наразі недоступна. Будь ласка, спробуйте пізніше."
     MSG_SCHEDULE_TITLE = "📒 Відключення на"
     MSG_SCHEDULE_NO_OUTAGES = "Відключень не заплановано ✅"
     MSG_SCHEDULE_UPDATED = "Оновлено:"
-    MSG_SCHEDULE_UNAVAILABLE = "⚠️ Графік наразі недоступний. Будь ласка, спробуйте пізніше."
+    MSG_SCHEDULE_NOT_PUBLISHED = "⚠️ ДТЕК ще не опублікував графік на цей день. Перевірте пізніше."
+    MSG_SCHEDULE_FETCH_FAILED = (
+        "⚠️ Бот не зміг отримати графік від ДТЕК через технічну проблему. Будь ласка, спробуйте пізніше."
+    )
     MSG_SCHEDULE_BUTTON_EXPIRED = "Цей графік застарів. Натисніть «📒 Графік ДТЕК 📒» ще раз."
     MSG_SCHEDULE_SOURCE = "Дані отримано з офіційного сайту ДТЕК"
     MSG_POWER_IS_ON = "🟢 *Світло Є\\!* 🟢"

@@ -10,8 +10,21 @@ from src.bot.constants import KYIV_TZ
 from src.bot.keyboards import get_main_keyboard, get_schedule_day_keyboard
 from src.bot.lang_pack.base import BaseLangPack
 from src.bot.utils import get_user_identity_from_update, button_rate_limited, registered_only, format_schedule
-from src.db.models import DtekSchedule, DtekScheduleImage
+from src.db.models import DtekFetchStatus, DtekSchedule, DtekScheduleImage
 from src.logger.main import logger
+
+# The scheduler reads DTEK every ~5 min and backs off 5, 10, 20 min on failures; older than this means it's broken.
+DTEK_FETCH_STALE_AFTER = timedelta(minutes=30)
+
+
+async def missing_schedule_message(session_factory: async_sessionmaker, langpack: BaseLangPack, log) -> str:
+    """Why a day has no schedule: DTEK hasn't published it, or our fetching hasn't succeeded lately."""
+    async with session_factory() as session:
+        last_success = (await session.execute(select(DtekFetchStatus.last_success_at))).scalar_one_or_none()
+    if last_success is not None and datetime.now(KYIV_TZ) - last_success < DTEK_FETCH_STALE_AFTER:
+        return langpack.MSG_SCHEDULE_NOT_PUBLISHED
+    log.error(f"DTEK schedules are stale, last successful fetch: {last_success}")
+    return langpack.MSG_SCHEDULE_FETCH_FAILED
 
 
 async def load_schedule(
@@ -87,7 +100,7 @@ async def handle_schedule(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     group = os.getenv("DTEK_GROUP")
     if not group:
         log.error("DTEK_GROUP is not set")
-        await update.message.reply_text(langpack.MSG_SCHEDULE_UNAVAILABLE, reply_markup=keyboard)
+        await update.message.reply_text(langpack.MSG_SCHEDULE_FETCH_FAILED, reply_markup=keyboard)
         return
 
     log.info("📒 User requested schedule")
@@ -108,6 +121,7 @@ async def handle_schedule(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     reply_markup = get_schedule_day_keyboard(langpack, tomorrow) if has_tomorrow else keyboard
 
     if schedule is None:
-        await update.message.reply_text(langpack.MSG_SCHEDULE_UNAVAILABLE, reply_markup=reply_markup)
+        text = await missing_schedule_message(session_factory, langpack, log)
+        await update.message.reply_text(text, reply_markup=reply_markup)
         return
     await send_schedule(update.message, langpack, schedule, png, reply_markup)

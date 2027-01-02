@@ -192,9 +192,7 @@ def format_generator_schedule(langpack: BaseLangPack, segments: list[Segment], n
     night_start = segments[-1].end
     rows.append(row(night_start, curfew_end(night_start), SegmentKind.night, "00:00"))
     return (
-        f"<p>{markdown_v2_to_html(langpack.MSG_GEN_SCHEDULE_TITLE)}</p>"
-        f"<table bordered striped>{''.join(rows)}</table>"
-        f"{RICH_BLANK_LINE}<p>{markdown_v2_to_html(langpack.MSG_GEN_SCHEDULE_EXPERIMENT)}</p>"
+        f"<p>{markdown_v2_to_html(langpack.MSG_GEN_SCHEDULE_TITLE)}</p><table bordered striped>{''.join(rows)}</table>"
     )
 
 

@@ -29,12 +29,14 @@ class ENLangPack(BaseLangPack):
     GEN_SCHEDULE_WORK = "🟢 work"
     GEN_SCHEDULE_PAUSE = "🔻 break"
     GEN_SCHEDULE_NIGHT = "🌙 night, generator off"
-    MSG_GEN_SCHEDULE_EXPERIMENT = "⚠️ _This schedule is an experiment, the actual generator work may differ\\._"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Information is currently unavailable. Please try again later."
     MSG_SCHEDULE_TITLE = "📒 Outages for"
     MSG_SCHEDULE_NO_OUTAGES = "No outages scheduled ✅"
     MSG_SCHEDULE_UPDATED = "Updated:"
-    MSG_SCHEDULE_UNAVAILABLE = "⚠️ Schedule is currently unavailable. Please try again later."
+    MSG_SCHEDULE_NOT_PUBLISHED = "⚠️ DTEK hasn't published a schedule for this day yet. Please check back later."
+    MSG_SCHEDULE_FETCH_FAILED = (
+        "⚠️ The bot couldn't get the schedule from DTEK due to a technical issue. Please try again later."
+    )
     MSG_SCHEDULE_BUTTON_EXPIRED = 'This schedule is outdated. Press "📒 DTEK Schedule 📒" again.'
     MSG_SCHEDULE_SOURCE = "Data is fetched from the official DTEK website"
     MSG_POWER_IS_ON = "🟢 *Power is ON\\!* 🟢"

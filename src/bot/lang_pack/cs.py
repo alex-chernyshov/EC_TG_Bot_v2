@@ -29,12 +29,14 @@ class CSLangPack(BaseLangPack):
     GEN_SCHEDULE_WORK = "🟢 provoz"
     GEN_SCHEDULE_PAUSE = "🔻 přestávka"
     GEN_SCHEDULE_NIGHT = "🌙 noc, generátor vypnutý"
-    MSG_GEN_SCHEDULE_EXPERIMENT = "⚠️ _Tento rozvrh je experiment, skutečný provoz generátoru se může lišit\\._"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Informace jsou momentálně nedostupné. Zkuste to prosím později."
     MSG_SCHEDULE_TITLE = "📒 Výpadky na"
     MSG_SCHEDULE_NO_OUTAGES = "Žádné výpadky nejsou naplánovány ✅"
     MSG_SCHEDULE_UPDATED = "Aktualizováno:"
-    MSG_SCHEDULE_UNAVAILABLE = "⚠️ Rozvrh je momentálně nedostupný. Zkuste to prosím později."
+    MSG_SCHEDULE_NOT_PUBLISHED = "⚠️ DTEK zatím nezveřejnil rozvrh na tento den. Zkuste to prosím později."
+    MSG_SCHEDULE_FETCH_FAILED = (
+        "⚠️ Bot nemohl kvůli technickému problému získat rozvrh od DTEK. Zkuste to prosím později."
+    )
     MSG_SCHEDULE_BUTTON_EXPIRED = "Tento rozvrh je zastaralý. Stiskněte znovu „📒 Rozvrh DTEK 📒“."
     MSG_SCHEDULE_SOURCE = "Data jsou převzata z oficiálních stránek DTEK"
     MSG_POWER_IS_ON = "🟢 *Elektřina je ZAPNUTÁ\\!* 🟢"

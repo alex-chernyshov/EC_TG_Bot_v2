@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.bot.constants import KYIV_TZ
 from src.bot.lang_pack.container import LangContainer
-from src.db.models import DtekSchedule, DtekScheduleImage
+from src.db.models import DtekFetchStatus, DtekSchedule, DtekScheduleImage
 from src.dtek import ParsedSchedule, fetch_schedules
 from src.dtek_image import render_schedule
 from src.logger.main import logger
@@ -40,8 +40,14 @@ async def seconds_until_next_fetch(session: AsyncSession) -> float:
 async def refresh_once(session: AsyncSession) -> None:
     global _last_rows
     schedules = await fetch_schedules()
+    # Lets the bot tell "DTEK hasn't published this day" from "our fetching is broken".
+    success = insert(DtekFetchStatus).values(id=1, last_success_at=func.now())
+    await session.execute(
+        success.on_conflict_do_update(index_elements=["id"], set_={"last_success_at": success.excluded.last_success_at})
+    )
     rows = {(s.group_code, s.day): (s.hours, s.site_updated) for s in schedules}
     if rows == _last_rows:
+        await session.commit()
         return
 
     stmt = insert(DtekSchedule).values(

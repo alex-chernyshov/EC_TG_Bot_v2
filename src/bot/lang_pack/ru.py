@@ -29,12 +29,14 @@ class RULangPack(BaseLangPack):
     GEN_SCHEDULE_WORK = "🟢 работа"
     GEN_SCHEDULE_PAUSE = "🔻 перерыв"
     GEN_SCHEDULE_NIGHT = "🌙 ночь, генератор выключен"
-    MSG_GEN_SCHEDULE_EXPERIMENT = "⚠️ _Это экспериментальный график, реальная работа генератора может отличаться\\._"
     MSG_POWER_STATUS_NOT_AVAILABLE = "⚠️ Информация пока недоступна. Пожалуйста, попробуйте позже."
     MSG_SCHEDULE_TITLE = "📒 Отключения на"
     MSG_SCHEDULE_NO_OUTAGES = "Отключений не запланировано ✅"
     MSG_SCHEDULE_UPDATED = "Обновлено:"
-    MSG_SCHEDULE_UNAVAILABLE = "⚠️ График пока недоступен. Пожалуйста, попробуйте позже."
+    MSG_SCHEDULE_NOT_PUBLISHED = "⚠️ ДТЭК ещё не опубликовал график на этот день. Проверьте позже."
+    MSG_SCHEDULE_FETCH_FAILED = (
+        "⚠️ Бот не смог получить график от ДТЭК из-за технической проблемы. Пожалуйста, попробуйте позже."
+    )
     MSG_SCHEDULE_BUTTON_EXPIRED = "Этот график устарел. Нажмите «📒 График ДТЭК 📒» ещё раз."
     MSG_SCHEDULE_SOURCE = "Данные получены с официального сайта ДТЭК"
     MSG_POWER_IS_ON = "🟢 *Электричество ЕСТЬ\\!* 🟢"
