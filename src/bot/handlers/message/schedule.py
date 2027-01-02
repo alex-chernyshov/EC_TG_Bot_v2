@@ -49,7 +49,7 @@ async def load_schedule(
         row = (await session.execute(stmt)).one_or_none()
 
     if row is None:
-        log.warning(f"No DTEK schedule in DB for group={group}, day={day.isoformat()}")
+        log.info(f"No DTEK schedule in DB for group={group}, day={day.isoformat()}")
         return None, None
     schedule = row[0]
     log.info(
